@@ -1,0 +1,29 @@
+- name: Install miniflux
+  ansible.builtin.apt:
+    name:
+      - miniflux
+    state: present
+
+- name: Create PostgreSQL user for miniflux
+  ansible.builtin.include_role:
+    name: create_postgres_user
+  vars:
+    user: miniflux
+    password: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/miniflux', length=32, chars=['ascii_letters', 'digits']) }}"
+    databases:
+      - miniflux
+
+- name: Configure miniflux
+  ansible.builtin.template:
+    src: miniflux/miniflux.conf.j2
+    dest: /etc/miniflux/miniflux.conf
+    mode: "0440"
+    owner: miniflux
+    group: miniflux
+  register: miniflux_configure
+
+- name: Enable Miniflux service
+  ansible.builtin.systemd:
+    name: miniflux
+    enabled: true
+    state: "{{ 'restarted' if miniflux_configure.changed else 'started' }}"

@@ -1,0 +1,27 @@
+---
+- name: Create Podman user for slskd
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: slskd
+    user_groups:
+      - arr
+
+- name: Copy slskd container config
+  ansible.builtin.template:
+    src: systemd/slskd.container.j2
+    dest: /var/lib/slskd/.config/containers/systemd/slskd.container
+    mode: "0600"
+    owner: slskd
+    group: slskd
+  register: slskd_container
+
+- name: Enable slskd
+  become: true
+  become_user: slskd
+  ansible.builtin.systemd:
+    scope: user
+    name: slskd
+    enabled: true
+    state: "{{ 'restarted' if slskd_container.changed else 'started' }}"
+    daemon_reload: "{{ slskd_container.changed }}"

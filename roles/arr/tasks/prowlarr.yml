@@ -1,0 +1,61 @@
+- name: Create Podman user for Prowlarr
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: prowlarr
+    user_groups:
+      - arr
+
+- name: Create PostgreSQL user for Prowlarr
+  ansible.builtin.include_role:
+    name: create_postgres_user
+  vars:
+    user: prowlarr
+    password: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/prowlarr', length=32, chars=['ascii_letters', 'digits']) }}"
+    databases:
+      - prowlarr-main
+      - prowlarr-log
+
+- name: Create podman secret for PostgreSQL Prowlarr password
+  become: true
+  become_user: prowlarr
+  containers.podman.podman_secret:
+    state: present
+    name: "prowlarr-postgresql-password"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/prowlarr', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Copy prowlarr container
+  ansible.builtin.copy:
+    src: "systemd/prowlarr.container"
+    dest: "/var/lib/prowlarr/.config/containers/systemd/prowlarr.container"
+    mode: "0600"
+    owner: prowlarr
+    group: prowlarr
+  register: prowlarr_container
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: "/etc/prowlarr"
+    state: directory
+    owner: prowlarr
+    group: prowlarr
+    mode: "0770"
+
+- name: Copy prowlarr config
+  ansible.builtin.template:
+    src: "prowlarr/config.xml.j2"
+    dest: "/etc/prowlarr/config.xml"
+    mode: "0600"
+    owner: prowlarr
+    group: prowlarr
+  register: prowlarr_config
+
+- name: Enable prowlarr container
+  become: true
+  become_user: prowlarr
+  ansible.builtin.systemd:
+    scope: user
+    name: "prowlarr"
+    enabled: true
+    state: "{{ 'restarted' if prowlarr_config.changed or prowlarr_container.changed else 'started' }}"
+    daemon_reload: "{{ prowlarr_container.changed }}"

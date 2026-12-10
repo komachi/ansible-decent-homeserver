@@ -1,0 +1,53 @@
+---
+- name: Create Podman user for SearxNG
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: searxng
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: searxng
+    group: searxng
+    mode: "0770"
+  loop:
+    - /var/cache/searxng
+    - /etc/searxng
+
+- name: Copy searxng config
+  ansible.builtin.template:
+    src: searxng/settings.yml.j2
+    dest: /etc/searxng/settings.yml
+    mode: "0600"
+    owner: searxng
+    group: searxng
+
+- name: Copy searxng container config
+  ansible.builtin.copy:
+    src: systemd/searxng.container
+    dest: /var/lib/searxng/.config/containers/systemd/searxng.container
+    mode: "0600"
+    owner: searxng
+    group: searxng
+  register: searxng_container
+
+- name: Create searxng_secret
+  become: true
+  become_user: searxng
+  containers.podman.podman_secret:
+    state: present
+    name: searxng_secret
+    data: "{{ lookup('password', '/dev/null', length=64, special='') | b64encode }}"
+    skip_existing: true
+
+- name: Enable searxng
+  become: true
+  become_user: searxng
+  ansible.builtin.systemd:
+    scope: user
+    name: searxng
+    enabled: true
+    state: started
+    daemon_reload: "{{ searxng_container.changed }}"

@@ -1,0 +1,48 @@
+---
+- name: Create Podman user for dvinyl
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: dvinyl
+
+- name: Copy dvinyl container config
+  ansible.builtin.copy:
+    src: systemd/dvinyl.container
+    dest: /var/lib/dvinyl/.config/containers/systemd/dvinyl.container
+    mode: "0600"
+    owner: dvinyl
+    group: dvinyl
+  register: dvinyl_container
+
+- name: Create dvinyl secrets
+  become: true
+  become_user: dvinyl
+  containers.podman.podman_secret:
+    state: present
+    name: "{{ item }}"
+    data: "{{ lookup('password', '/dev/null', length=48, special='') | b64encode }}"
+    skip_existing: true
+  loop:
+    - dvinyl_jwt
+    - dvinyl_session_secret
+
+- name: Create podman secrets for OIDC
+  become: true
+  become_user: dvinyl
+  containers.podman.podman_secret:
+    state: present
+    name: "dvinyl-oidc-{{ item }}"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/oidc/dvinyl-' + item, length=32, chars=['ascii_letters', 'digits']) }}"
+  loop:
+    - client-id
+    - client-secret
+
+- name: Enable dvinyl
+  become: true
+  become_user: dvinyl
+  ansible.builtin.systemd:
+    scope: user
+    name: dvinyl
+    enabled: true
+    state: started
+    daemon_reload: "{{ dvinyl_container.changed }}"

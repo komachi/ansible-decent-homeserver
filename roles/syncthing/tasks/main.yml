@@ -1,0 +1,81 @@
+---
+- name: Install syncthing
+  ansible.builtin.apt:
+    name:
+      - syncthing
+      - python3-lxml
+    state: present
+  tags:
+    - dependencies
+
+- name: Create syncthing user
+  ansible.builtin.user:
+    name: syncthing
+    shell: /bin/false
+    create_home: true
+    home: /var/lib/syncthing
+    system: true
+
+- name: Create sync data dirs
+  ansible.builtin.file:
+    path: "{{ hdd_data_dir }}/sync"
+    state: directory
+    owner: syncthing
+    group: syncthing
+    mode: "0770"
+  loop:
+    - pc
+    - shared
+
+- name: Create syncthing config is not exists
+  become: true
+  become_user: "syncthing"
+  ansible.builtin.command:
+    cmd: syncthing generate
+    creates: "/var/lib/syncthing/.local/state/syncthing/config.xml"
+
+- name: Configure syncthing
+  community.general.xml:
+    path: /var/lib/syncthing/.local/state/syncthing/config.xml
+    xpath: "{{ item.xpath }}"
+    value: "{{ item.value }}"
+  loop:
+    - xpath: /configuration/gui/address
+      value: 127.0.0.1:8384
+    - xpath: /configuration/gui/theme
+      value: black
+    - xpath: /configuration/options/listenAddress[1]
+      value: "tcp://{{ local_ip_address }}:22000"
+    - xpath: /configuration/options/listenAddress[2]
+      value: "quic://{{ local_ip_address }}:22000"
+    - xpath: /configuration/options/listenAddress[3]
+      value: "tcp://{{ wg_ip_address }}:22000"
+    - xpath: /configuration/options/listenAddress[4]
+      value: "quic://{{ wg_ip_address }}:22000"
+    - xpath: /configuration/options/globalAnnounceEnabled
+      value: "false"
+    - xpath: /configuration/options/relaysEnabled
+      value: "false"
+    - xpath: /configuration/options/natEnabled
+      value: "false"
+    - xpath: /configuration/options/startBrowser
+      value: "false"
+    - xpath: /configuration/options/urAccepted
+      value: "-1"
+    - xpath: /configuration/options/crashReportingEnabled
+      value: "false"
+  register: syncthing_config
+
+- name: Enable linger for syncthing user
+  ansible.builtin.command:
+    cmd: loginctl enable-linger syncthing
+    creates: /var/lib/systemd/linger/syncthing
+
+- name: Enable Syncthing service
+  become: true
+  become_user: syncthing
+  ansible.builtin.systemd:
+    scope: user
+    name: syncthing
+    enabled: true
+    state: "{{ 'restarted' if syncthing_config.changed else 'started' }}"

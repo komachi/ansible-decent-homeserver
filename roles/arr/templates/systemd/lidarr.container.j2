@@ -1,0 +1,20 @@
+[Container]
+Image=lscr.io/linuxserver/lidarr:latest
+AutoUpdate=registry
+PublishPort=127.0.0.1:8686:8686
+Volume=/etc/lidarr:/config:rw
+Volume={{ hdd_data_dir }}/data:{{ hdd_data_dir }}/data
+ContainerName=lidarr
+UserNS=keep-id
+Environment=LIDARR__PPOSTGRES__HOST=127.0.0.1
+Environment=LIDARR__PPOSTGRES__USER=lidarr
+Environment=LIDARR__PPOSTGRES__MAINDB=lidarr-main
+Environment=LIDARR__PPOSTGRES__LOGDB=lidarr-log
+Secret=lidarr-postgresql-password,type=env,target=LIDARR__POSTGRES__PASSWORD
+Network=pasta:-T,5432:5432,-T,8096:8096,-T,9696:9696,-T,8881:8881
+
+[Service]
+SuccessExitStatus=0
+
+[Install]
+WantedBy=default.target

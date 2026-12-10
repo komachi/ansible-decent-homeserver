@@ -1,0 +1,24 @@
+- name: Create Podman user for byparr
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: byparr
+
+- name: Copy byparr container
+  ansible.builtin.copy:
+    src: "systemd/byparr.container"
+    dest: "/var/lib/byparr/.config/containers/systemd/byparr.container"
+    mode: "0600"
+    owner: byparr
+    group: byparr
+  register: byparr_container
+
+- name: Enable byparr container
+  become: true
+  become_user: byparr
+  ansible.builtin.systemd:
+    scope: user
+    name: "byparr"
+    enabled: true
+    state: "{{ 'restarted' if byparr_container.changed else 'started' }}"
+    daemon_reload: "{{ byparr_container.changed }}"

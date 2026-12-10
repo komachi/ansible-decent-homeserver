@@ -1,0 +1,23 @@
+[Container]
+Image=ghcr.io/goauthentik/server:{{ authentik_tag }}
+AutoUpdate=registry
+Exec=server
+PublishPort=127.0.0.1:9000:9000
+PublishPort=127.0.0.1:9443:9443
+ShmSize=512mb
+UserNS=keep-id
+Volume=/etc/authentik/blueprints:/blueprints/custom:ro
+Volume=authentik-data:/data
+Environment=AUTHENTIK_POSTGRESQL__HOST=127.0.0.1
+Environment=AUTHENTIK_POSTGRESQL__NAME=authentik
+Environment=AUTHENTIK_POSTGRESQL__USER=authentik
+Environment=AUTHENTIK_DISABLE_UPDATE_CHECK=true
+Environment=AUTHENTIK_ERROR_REPORTING__ENABLED=false
+Environment=AUTHENTIK_OUTPOSTS__DISCOVER=false
+Environment=AUTHENTIK_DISABLE_STARTUP_ANALYTICS=true
+Secret=authentik-secret-key,type=env,target=AUTHENTIK_SECRET_KEY
+Secret=authentik-postgresql-password,type=env,target=AUTHENTIK_POSTGRESQL__PASSWORD
+Network=pasta:-T,5432:5432
+
+[Service]
+Restart=always

@@ -1,0 +1,9 @@
+---
+- name: Install Kiwix
+  ansible.builtin.apt:
+    name:
+      - kiwix-tools
+      - kiwix-zim-updater
+    state: present
+  tags:
+    - dependencies

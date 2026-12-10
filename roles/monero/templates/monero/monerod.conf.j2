@@ -1,0 +1,21 @@
+data-dir={{ large_data_dir }}/monero
+
+log-level=0
+
+prune-blockchain=1
+sync-pruned-blocks=1
+check-updates=disabled
+enable-dns-blocklist=1
+enforce-dns-checkpointing=1
+
+# rpc
+rpc-restricted-bind-ip=127.0.0.1
+rpc-restricted-bind-port=18082
+no-zmq=1
+
+# anonymity networks
+pad-transactions=1
+tx-proxy=i2p,127.0.0.1:4447,50,disable_noise
+tx-proxy=tor,127.0.0.1:9050,50,disable_noise
+anonymous-inbound={{ tor_monero_hiddenservice.content.splitlines()[0] }}:18084,127.0.0.1:18084
+anonymous-inbound={{ i2p_monero_b32.stdout }},127.0.0.1:18085

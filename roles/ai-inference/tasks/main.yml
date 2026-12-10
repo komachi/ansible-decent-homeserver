@@ -1,0 +1,48 @@
+---
+- name: Create Podman user for llamacpp
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: llamacpp
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: /var/lib/llamacpp/models
+    state: directory
+    owner: llamacpp
+    group: llamacpp
+    mode: "0770"
+
+- name: Get nomic-embed-text-v1.5
+  ansible.builtin.get_url:
+    url: https://huggingface.co/mradermacher/nomic-embed-text-v1.5-GGUF/resolve/main/nomic-embed-text-v1.5.Q4_K_S.gguf
+    dest: "/var/lib/llamacpp/models/nomic-embed-text-v1.5.Q4_K_S.gguf"
+    checksum: "sha512:a5a61a2baca6bee4cb56fe1ee4bc0d29fb705ffdc79ce36d7dd6b91de67bfc44ecf81a92161c70876f9bbcb56c1505bc3d1f5b2c49fa9793fa21ddfbbd907092"
+    mode: "0444"
+
+- name: Create podman secret for llamacpp api key
+  become: true
+  become_user: llamacpp
+  containers.podman.podman_secret:
+    state: present
+    name: "llamacpp-api-key"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/llamacpp/llamacpp-api-key', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Copy llamacpp container config
+  ansible.builtin.copy:
+    src: systemd/llamacpp.container
+    dest: /var/lib/llamacpp/.config/containers/systemd/llamacpp.container
+    mode: "0600"
+    owner: llamacpp
+    group: llamacpp
+  register: llamacpp_container
+
+- name: Enable llamacpp
+  become: true
+  become_user: llamacpp
+  ansible.builtin.systemd:
+    scope: user
+    name: llamacpp
+    enabled: true
+    state: started
+    daemon_reload: "{{ llamacpp_container.changed }}"

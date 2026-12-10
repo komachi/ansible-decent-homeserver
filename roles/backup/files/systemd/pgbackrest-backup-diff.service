@@ -1,0 +1,8 @@
+[Unit]
+Description=pgBackRest diff backup
+
+[Service]
+Type=simple
+User=postgres
+Group=postgres
+ExecStart=/usr/bin/pgbackrest --stanza=backup --type=diff backup

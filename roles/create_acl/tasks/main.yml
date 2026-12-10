@@ -1,0 +1,31 @@
+- name: Grant access to existing media data for {{ user }}
+  become: true
+  ansible.posix.acl:
+    path: "{{ item }}"
+    entity: "{{ user }}"
+    etype: user
+    permissions: rwX
+    recursive: true
+    state: present
+  loop: "{{ dirs }}"
+
+- name: Set default ACL for new contents for {{ user }}
+  become: true
+  ansible.posix.acl:
+    path: "{{ item }}"
+    entity: "{{ user }}"
+    etype: user
+    permissions: rwx
+    default: true
+    state: present
+  loop: "{{ dirs }}"
+
+- name: Grant traverse-only access to parent directories for {{ user }}
+  become: true
+  ansible.posix.acl:
+    path: "{{ item }}"
+    entity: "{{ user }}"
+    etype: user
+    permissions: --x
+    state: present
+  loop: "{{ dirs | path_ancestors(traverse_stop_at | default('/')) }}"

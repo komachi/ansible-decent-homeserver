@@ -1,0 +1,69 @@
+- name: Create Podman user for radarr
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: radarr
+
+- name: Create PostgreSQL user for radarr
+  ansible.builtin.include_role:
+    name: create_postgres_user
+  vars:
+    user: radarr
+    password: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/radarr', length=32, chars=['ascii_letters', 'digits']) }}"
+    databases:
+      - radarr-main
+      - radarr-log
+
+- name: Create ACL rules
+  ansible.builtin.include_role:
+    name: create_acl
+  vars:
+    user: radarr
+    traverse_stop_at: "{{ hdd_data_dir }}"
+    dirs:
+      - "{{ hdd_data_dir }}/data/downloads"
+      - "{{ hdd_data_dir }}/data/media/movies"
+
+- name: Create podman secret for PostgreSQL radarr password
+  become: true
+  become_user: radarr
+  containers.podman.podman_secret:
+    state: present
+    name: "radarr-postgresql-password"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/radarr', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Copy radarr container
+  ansible.builtin.template:
+    src: "systemd/radarr.container.j2"
+    dest: "/var/lib/radarr/.config/containers/systemd/radarr.container"
+    mode: "0600"
+    owner: radarr
+    group: radarr
+  register: radarr_container
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: "/etc/radarr"
+    state: directory
+    owner: radarr
+    group: radarr
+    mode: "0770"
+
+- name: Copy radarr config
+  ansible.builtin.template:
+    src: "radarr/config.xml.j2"
+    dest: "/etc/radarr/config.xml"
+    mode: "0600"
+    owner: radarr
+    group: radarr
+  register: radarr_config
+
+- name: Enable radarr container
+  become: true
+  become_user: radarr
+  ansible.builtin.systemd:
+    scope: user
+    name: "radarr"
+    enabled: true
+    state: "{{ 'restarted' if radarr_config.changed or radarr_container.changed else 'started' }}"
+    daemon_reload: "{{ radarr_container.changed }}"

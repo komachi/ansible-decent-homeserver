@@ -1,0 +1,15 @@
+- ansible.builtin.include_tasks:
+    file: homebox.yml
+    apply:
+      tags:
+        - homebox
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: dvinyl.yml
+    apply:
+      tags:
+        - dvinyl
+  tags:
+    - always

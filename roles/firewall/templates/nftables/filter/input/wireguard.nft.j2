@@ -1,0 +1,4 @@
+tcp dport 22 iifname $wg_iface ip saddr { $wg_network } accept comment "ssh over wireguard"
+meta l4proto { tcp, udp } th dport 22000 ip saddr { $wg_network } iifname $wg_iface accept comment "syncthing"
+tcp dport 21027 ip saddr { $wg_network } iifname $wg_iface accept comment "syncthing local discovery"
+tcp dport 80 iifname $wg_iface ip saddr { $wg_network } accept comment "web server"

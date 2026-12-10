@@ -1,0 +1,48 @@
+- name: Install wireguard
+  ansible.builtin.apt:
+    name:
+      - wireguard
+      - wireguard-tools
+    state: present
+  tags:
+    - dependencies
+
+- name: Trying to find wg private key
+  ansible.builtin.shell:
+    executable: /bin/bash
+    cmd: >
+      grep -hEr -m1 '^PrivateKey[ ]*=[ ]*(.*)([a-zA-Z0-9+/]{43}=)$' "/etc/wireguard/wg-server.conf" | head -1 | cut -d'=' -f1 --complement | xargs
+  changed_when: false
+  when: wireguard_private_key is not defined
+  register: wireguard_find_private_key
+  no_log: true
+
+- ansible.builtin.set_fact:
+    wireguard_private_key: "{{ wireguard_find_private_key.stdout }}"
+  when: wireguard_find_private_key.stdout | length > 0
+  no_log: true
+
+- name: Generate wireguard private key
+  ansible.builtin.command: wg genkey
+  register: wireguard_generate_private_key
+  when: wireguard_private_key is not defined or wireguard_find_private_key.stdout | length == 0
+  changed_when: wireguard_generate_private_key.rc == 0
+  no_log: true
+
+- ansible.builtin.set_fact:
+    wireguard_private_key: "{{ wireguard_generate_private_key.stdout }}"
+  when: wireguard_generate_private_key is changed
+  no_log: true
+
+- name: Write wg-server.conf file
+  ansible.builtin.template:
+    src: wireguard/wg-server.conf.j2
+    dest: /etc/wireguard/wg-server.conf
+    mode: "0440"
+  register: wireguard_config
+
+- name: Enable wireguard server
+  ansible.builtin.systemd_service:
+    name: wg-quick@wg-server
+    enabled: true
+    state: "{{ 'restarted' if wireguard_config.changed else 'started' }}"

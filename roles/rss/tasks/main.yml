@@ -1,0 +1,15 @@
+- ansible.builtin.include_tasks:
+    file: rss-bridge.yml
+    apply:
+      tags:
+        - rss-bridge
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: miniflux.yml
+    apply:
+      tags:
+        - miniflux
+  tags:
+    - always

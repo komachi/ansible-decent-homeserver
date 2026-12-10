@@ -1,0 +1,21 @@
+<Config>
+  <BindAddress>*</BindAddress>
+  <Port>8989</Port>
+  <SslPort>9898</SslPort>
+  <EnableSsl>False</EnableSsl>
+  <LaunchBrowser>False</LaunchBrowser>
+  <ApiKey>{{ lookup('ansible.builtin.password', 'credentials/sonarr_api_key', length=32, chars=['ascii_letters', 'digits']) }}</ApiKey>
+  <AuthenticationMethod>External</AuthenticationMethod>
+  <AuthenticationRequired>DisabledForLocalAddresses</AuthenticationRequired>
+  <AllowedHosts>sonarr.home.arpa</AllowedHosts>
+  <Branch>master</Branch>
+  <LogLevel>error</LogLevel>
+  <SslCertPath />
+  <SslCertPassword />
+  <UrlBase />
+  <TrustedNetworks />
+  <InstanceName>Sonarr</InstanceName>
+  <UpdateMechanism>Docker</UpdateMechanism>
+  <AnalyticsEnabled>False</AnalyticsEnabled>
+  <UpdateAutomatically>False</UpdateAutomatically>
+</Config>

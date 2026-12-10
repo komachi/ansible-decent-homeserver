@@ -1,0 +1,33 @@
+---
+- name: Create Podman user for CookCLI
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: cookcli
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: /var/lib/cookcli/recipes
+    state: directory
+    owner: cookcli
+    group: cookcli
+    mode: "0660"
+
+- name: Copy cookcli container config
+  ansible.builtin.copy:
+    src: systemd/cookcli.container
+    dest: /var/lib/cookcli/.config/containers/systemd/cookcli.container
+    mode: "0600"
+    owner: cookcli
+    group: cookcli
+  register: cookcli_container
+
+- name: Enable cookcli
+  become: true
+  become_user: cookcli
+  ansible.builtin.systemd:
+    scope: user
+    name: cookcli
+    enabled: true
+    state: started
+    daemon_reload: "{{ cookcli_container.changed }}"

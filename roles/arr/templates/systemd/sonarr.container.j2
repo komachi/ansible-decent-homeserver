@@ -1,0 +1,20 @@
+[Container]
+Image=lscr.io/linuxserver/sonarr:latest
+AutoUpdate=registry
+PublishPort=127.0.0.1:8989:8989
+Volume=/etc/sonarr:/config:rw
+Volume={{ hdd_data_dir }}/data:{{ hdd_data_dir }}/data
+ContainerName=sonarr
+UserNS=keep-id
+Environment=SONARR__PPOSTGRES__HOST=127.0.0.1
+Environment=SONARR__PPOSTGRES__USER=sonarr
+Environment=SONARR__PPOSTGRES__MAINDB=sonarr-main
+Environment=SONARR__PPOSTGRES__LOGDB=sonarr-log
+Secret=sonarr-postgresql-password,type=env,target=SONARR__POSTGRES__PASSWORD
+Network=pasta:-T,5432:5432,-T,8096:8096,-T,9696:9696,-T,8881:8881
+
+[Service]
+SuccessExitStatus=0
+
+[Install]
+WantedBy=default.target

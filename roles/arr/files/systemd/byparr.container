@@ -1,0 +1,14 @@
+[Container]
+Image=ghcr.io/thephaseless/byparr:latest
+AutoUpdate=registry
+PublishPort=127.0.0.1:8191:8191
+UserNS=keep-id
+ContainerName=byparr
+ShmSize=1g
+Tmpfs=/tmp:exec,mode=1777,size=1G
+
+[Service]
+SuccessExitStatus=0
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,136 @@
+version: 1
+metadata:
+  name: ldap
+entries:
+  - model: authentik_rbac.role
+    id: role-ldap-search
+    state: present
+    identifiers:
+      name: LDAP search
+  - model: authentik_core.user
+    id: user-ldapservice
+    state: present
+    identifiers:
+      username: ldapservice
+    attrs:
+      username: ldapservice
+      name: ldapservice
+      is_active: true
+      type: service_account
+      path: goauthentik.io/service-accounts
+      password: !Env LDAP_SERVICE_PASSWORD
+      roles:
+        - !KeyOf 'role-ldap-search'
+      attributes:
+        goauthentik.io/user/token-expires: false
+
+  - model: authentik_flows.flow
+    id: flow-ldap-authentication-flow
+    state: present
+    identifiers:
+      slug: ldap-authentication-flow
+    attrs:
+      name: LDAP Authentication
+      title: LDAP Authentication
+      designation: authentication
+      authentication: none
+      layout: stacked
+      denied_action: message_continue
+
+  - model: authentik_flows.flowstagebinding
+    state: present
+    identifiers:
+      target: !KeyOf flow-ldap-authentication-flow
+      order: 10
+    attrs:
+      stage:
+        !Find [
+          authentik_stages_identification.identificationstage,
+          [name, default-authentication-identification],
+        ]
+  - model: authentik_flows.flowstagebinding
+    state: present
+    identifiers:
+      target: !KeyOf flow-ldap-authentication-flow
+      order: 20
+    attrs:
+      stage:
+        !Find [
+          authentik_stages_password.passwordstage,
+          [name, default-authentication-password],
+        ]
+
+  - model: authentik_flows.flowstagebinding
+    state: present
+    identifiers:
+      target: !KeyOf flow-ldap-authentication-flow
+      order: 100
+    attrs:
+      stage:
+        !Find [
+          authentik_stages_user_login.userloginstage,
+          [name, default-authentication-login],
+        ]
+
+  - model: authentik_providers_ldap.ldapprovider
+    id: ldapp-provider-for-ldap
+    state: present
+    identifiers:
+      name: Provider for LDAP
+    attrs:
+      name: ldap
+      authorization_flow: !KeyOf flow-ldap-authentication-flow
+      invalidation_flow:
+        !Find [authentik_flows.flow, [slug, default-invalidation-flow]]
+      base_dn: dc=ldap,dc=goauthentik,dc=io
+      uid_start_number: 2000
+      gid_start_number: 4000
+      bind_mode: direct
+      search_mode: direct
+      mfa_support: false
+
+  - model: authentik_core.application
+    id: application-ldap
+    state: present
+    identifiers:
+      slug: ldap
+    attrs:
+      name: LDAP
+      slug: ldap
+      provider: !KeyOf ldapp-provider-for-ldap
+      policy_engine_mode: any
+
+  - model: authentik_outposts.outpost
+    state: present
+    identifiers:
+      name: ldap
+    attrs:
+      name: ldap
+      type: ldap
+      providers:
+        - !KeyOf ldapp-provider-for-ldap
+      managed: null
+      service_connection: null
+      config:
+        authentik_host: http://host.containers.internal:9000
+        authentik_host_insecure: true
+        authentik_host_browser: http://auth.home.arpa
+        log_level: info
+        object_naming_template: ak-outpost-%(name)s
+
+  - model: authentik_policies.policybinding
+    state: present
+    identifiers:
+      target: !KeyOf application-ldap
+      order: 0
+    attrs:
+      group: !Find [authentik_core.group, [name, Users]]
+      enabled: true
+
+  - model: authentik_policies.policybinding
+    state: present
+    identifiers:
+      target: !KeyOf application-ldap
+      user: !KeyOf user-ldapservice
+    attrs:
+      enabled: true

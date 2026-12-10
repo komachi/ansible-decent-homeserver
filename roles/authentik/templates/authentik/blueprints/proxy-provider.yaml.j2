@@ -1,0 +1,52 @@
+version: 1
+metadata:
+  name: Proxy provider apps
+
+entries:
+{% for service in homeserver_services if service.auth is defined and service.auth.type == 'proxy' %}
+  - model: authentik_providers_proxy.proxyprovider
+    id: "provider-{{ service.slug }}"
+    state: present
+    identifiers:
+      name: "{{ service.name }}"
+    attrs:
+      mode: forward_single
+      external_host: http://{{ service.host }}
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-invalidation-flow]]
+      authentication_flow: !Find [authentik_flows.flow, [slug, default-authentication-flow]]
+
+  - model: authentik_core.application
+    state: present
+    id: "{{ service.slug }}-application"
+    identifiers:
+      slug: "{{ service.slug }}"
+    attrs:
+      name: "{{ service.name }}"
+      slug: "{{ service.slug }}"
+      group: "{{ service.auth.group }}"
+      meta_launch_url: http://{{ service.host }}
+      provider: !KeyOf provider-{{ service.slug }}
+      policy_engine_mode: all
+
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf {{ service.slug }}-application
+      order: 0
+    attrs:
+      group: !Find [authentik_core.group, [name, {{ service.auth.group }}]]
+      enabled: true
+{% endfor %}
+
+  - model: authentik_outposts.outpost
+    state: present
+    identifiers:
+      name: authentik Embedded Outpost
+    attrs:
+      providers:
+{% for service in homeserver_services if service.auth is defined and service.auth.type == 'proxy' %}
+        - !Find [authentik_providers_proxy.proxyprovider, [name, "{{ service.name }}" ]]
+{% endfor %}
+      config:
+        authentik_host: http://auth.home.arpa
+        authentik_host_browser: http://auth.home.arpa

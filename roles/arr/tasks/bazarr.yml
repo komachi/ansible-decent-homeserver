@@ -1,0 +1,71 @@
+---
+- name: Create Podman user for bazarr
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: bazarr
+
+- name: Create PostgreSQL user for bazarr
+  ansible.builtin.include_role:
+    name: create_postgres_user
+  vars:
+    user: bazarr
+    password: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/bazarr', length=32, chars=['ascii_letters', 'digits']) }}"
+    databases:
+      - bazarr
+
+- name: Create ACL rules
+  ansible.builtin.include_role:
+    name: create_acl
+  vars:
+    user: bazarr
+    traverse_stop_at: "{{ hdd_data_dir }}"
+    dirs:
+      - "{{ hdd_data_dir }}/data/media/tv"
+      - "{{ hdd_data_dir }}/data/media/movies"
+
+- name: Create podman secret for PostgreSQL bazarr password
+  become: true
+  become_user: bazarr
+  containers.podman.podman_secret:
+    state: present
+    name: "bazarr-postgresql-password"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/bazarr', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: bazarr
+    group: bazarr
+    mode: "0770"
+  loop:
+    - /etc/bazarr/config
+
+- name: Copy bazarr config
+  ansible.builtin.template:
+    src: "bazarr/config.yaml.j2"
+    dest: "/etc/bazarr/config/config.yaml"
+    mode: "0600"
+    owner: bazarr
+    group: bazarr
+  register: bazarr_config
+
+- name: Copy bazarr container config
+  ansible.builtin.template:
+    src: systemd/bazarr.container.j2
+    dest: /var/lib/bazarr/.config/containers/systemd/bazarr.container
+    mode: "0600"
+    owner: bazarr
+    group: bazarr
+  register: bazarr_container
+
+- name: Enable bazarr
+  become: true
+  become_user: bazarr
+  ansible.builtin.systemd:
+    scope: user
+    name: bazarr
+    enabled: true
+    state: "{{ 'restarted' if bazarr_container.changed or bazarr_config.changed else 'started' }}"
+    daemon_reload: "{{ bazarr_container.changed }}"

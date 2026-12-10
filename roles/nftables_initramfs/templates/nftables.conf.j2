@@ -1,0 +1,31 @@
+#!/usr/sbin/nft -f
+
+flush ruleset
+
+table inet filter {
+  chain INPUT {
+    type filter hook input priority 0; policy drop;
+    tcp dport 2222 ip saddr { {{ local_network }} } accept comment "ssh"
+  }
+
+  chain OUTPUT {
+    type filter hook output priority 0; policy drop;
+  }
+}
+
+table inet nat {
+  chain PREROUTING {
+    type nat hook prerouting priority -100;
+
+    # CT INVALID
+    ct state invalid drop
+
+    # TCP SYN (CT NEW)
+    tcp flags & (fin|syn|rst|ack) != syn \
+      ct state new \
+      drop
+  }
+
+}
+
+

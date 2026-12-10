@@ -1,0 +1,22 @@
+- name: Install nftables
+  register: install_nftables
+  until: install_nftables is succeeded
+  ansible.builtin.apt:
+    name: nftables
+    state: present
+
+- name: Copy nftables rules
+  ansible.builtin.template:
+    src: "nftables/{{ item }}.nft.j2"
+    dest: "/etc/nftables.d/{{ item }}.nft"
+    mode: "0640"
+  loop:
+    - variables/wireguard
+    - filter/input/wireguard
+    - filter/input/services
+
+- name: Enable nftables service
+  ansible.builtin.systemd:
+    name: nftables
+    enabled: true
+    state: started

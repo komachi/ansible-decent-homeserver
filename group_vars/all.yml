@@ -1,0 +1,223 @@
+local_ip_address: 192.168.2.130
+local_network: 192.168.2.0/23
+wg_ip_address: 10.24.0.1
+wg_network: "{{ wg_ip_address }}/24"
+authentik_tag: "2026.11"
+postgresql_version: 17
+php_version: "8.4"
+nonfree_firmware: true
+nonfree: false
+timezone: Etc/UTC
+username: user
+large_data_dir: /mnt/data
+hdd_data_dir: /mnt/hdd
+backup_dir: "{{ hdd_data_dir }}/backups"
+homeserver_services:
+  - name: Jellyfin
+    host: jellyfin.home.arpa
+    icon: si:jellyfin
+    auth:
+      type: ldap
+    slug: jellyfin
+    port: 8096
+    homepage: https://jellyfin.org
+  - name: qBittorrent
+    host: qbittorrent.home.arpa
+    icon: si:qbittorrent
+    auth:
+      type: proxy
+      group: Admins
+    slug: qbittorrent
+    port: 8881
+    homepage: https://qbittorrent.org
+  - name: IPFS Dashboard
+    host: ipfs-dashboard.home.arpa
+    url: http://ipfs-dashboard.home.arpa/webui
+    icon: si:ipfs
+    slug: ipfs
+    auth:
+      type: proxy
+      group: Admins
+    port: 5002
+    homepage: https://ipfs.tech
+  - name: OmniRoute
+    host: omniroute.home.arpa
+    icon: sh:omniroute
+    slug: omniroute
+    port: 20128
+    homepage: https://omniroute.online
+  - name: Qdrant
+    host: qdrant.home.arpa
+    url: http://qdrant.home.arpa/dashboard
+    icon: si:qdrant
+    slug: qdrant
+    port: 6333
+    homepage: https://qdrant.tech
+  - name: i2pd
+    host: i2pd.home.arpa
+    icon: di:i2pd
+    slug: i2pd
+    auth:
+      type: proxy
+      group: Admins
+    port: 7070
+    homepage: https://i2pd.website
+  - name: RSS-Bridge
+    host: rss-bridge.home.arpa
+    icon: di:rss-bridge
+    slug: rssbridge
+    custom_caddyfile: true
+    port: 80
+    homepage: https://rss-bridge.org
+  - name: CookCLI
+    host: cook.home.arpa
+    icon: sh:cookcli
+    slug: cookcli
+    auth:
+      type: proxy
+      group: Users
+    port: 9080
+    homepage: https://cooklang.org
+  - name: HomeBox
+    host: homebox.home.arpa
+    icon: sh:homebox
+    slug: homebox
+    auth:
+      type: oidc
+      redirect_uri: http://homebox.home.arpa/api/v1/users/login/oidc/callback
+      group: Household
+    port: 7745
+    homepage: https://homebox.software
+  - name: DVinyl
+    host: dvinyl.home.arpa
+    icon: di:dvinyl
+    slug: dvinyl
+    auth:
+      type: oidc
+      redirect_uri: http://dvinyl.home.arpa/login/oidc/callback
+      group: Household
+    port: 3099
+    homepage: https://kyonew.me/dvinyl
+  # - name: Kiwix
+  #   host: kiwix.home.arpa
+  #   icon: si:kiwix
+  #   slug: kiwix
+  #   homepage: https://kiwix.org
+  - name: Syncthing
+    host: syncthing.home.arpa
+    icon: si:syncthing
+    slug: syncthing
+    auth:
+      type: proxy
+      group: Admins
+    port: 8384
+    homepage: https://syncthing.net
+  - name: Bazarr
+    host: bazarr.home.arpa
+    icon: di:bazarr
+    slug: bazarr
+    auth:
+      type: oidc
+      redirect_uri: http://bazarr.home.arpa/auth/oidc/callback
+      group: Admins
+    port: 6767
+    homepage: https://bazarr.media
+  - name: Prowlarr
+    host: prowlarr.home.arpa
+    icon: sh:prowlarr
+    slug: prowlarr
+    auth:
+      type: proxy
+      group: Admins
+    port: 9696
+    homepage: https://prowlarr.com
+  - name: Radarr
+    host: radarr.home.arpa
+    icon: sh:radarr
+    slug: radarr
+    auth:
+      type: proxy
+      group: Admins
+    port: 7878
+    homepage: https://radarr.video
+  - name: Sonarr
+    host: sonarr.home.arpa
+    icon: sh:sonarr
+    auth:
+      type: proxy
+      group: Admins
+    slug: sonarr
+    port: 8989
+    homepage: https://sonarr.tv
+  - name: Lidarr
+    host: lidarr.home.arpa
+    icon: sh:lidarr
+    slug: lidarr
+    auth:
+      type: proxy
+      group: Admins
+    port: 8686
+    homepage: https://lidarr.audio
+  - name: LazyLibrarian
+    host: lazylibrarian.home.arpa
+    icon: sh:lazylibrarian
+    auth:
+      type: proxy
+      group: Admins
+    slug: lazylibrarian
+    port: 5299
+    homepage: https://lazylibrarian.gitlab.io
+  - name: Seerr
+    host: seerr.home.arpa
+    icon: sh:seerr
+    slug: seerr
+    auth:
+      type: proxy
+      group: Users
+    port: 5055
+    homepage: https://seerr.dev
+  - name: slskd
+    host: slskd.home.arpa
+    icon: sh:slskd
+    slug: slskd
+    auth:
+      type: proxy
+      group: Admins
+    port: 5030
+    homepage: https://github.com/slskd/slskd
+  - name: Authentik
+    host: auth.home.arpa
+    icon: si:authentik
+    slug: authentik
+    port: 9000
+    homepage: https://goauthentik.io
+  - name: llamacpp
+    host: llamacpp.home.arpa
+    slug: llamacpp
+    port: 8091
+    hide: true
+    homepage: https://llama.app
+  - name: Glance
+    host: home.arpa
+    slug: glance
+    auth:
+      type: proxy
+      group: Users
+    port: 8080
+    hide: true
+    homepage: https://github.com/glanceapp/glance
+  - name: Monero
+    host: monero.home.arpa
+    slug: monero
+    port: 18082
+    hide: true
+    homepage: https://getmonero.org
+  - name: Miniflux
+    host: miniflux.home.arpa
+    slug: miniflux
+    port: 8081
+    homepage: https://miniflux.app
+    auth:
+      type: oidc
+      group: Users
+      redirect_uri: http://miniflux.home.arpa/oauth2/oidc/callback

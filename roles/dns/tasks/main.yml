@@ -1,0 +1,12 @@
+---
+- name: Add unbound lists
+  ansible.builtin.copy:
+    src: "unbound/{{ item }}"
+    dest: "/etc/unbound/lists.d/{{ item }}"
+    mode: "0555"
+    owner: unbound
+    group: unbound
+  loop:
+    - homeserver.conf
+  notify:
+    - Reload unbound

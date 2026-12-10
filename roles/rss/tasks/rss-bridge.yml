@@ -1,0 +1,49 @@
+---
+- name: Install rss-bridge
+  register: install_rss_bridge
+  until: install_rss_bridge is succeeded
+  ansible.builtin.apt:
+    name:
+      - rss-bridge
+      - php-fpm
+    state: present
+
+- name: Chown rss-bridge cache dir to caddy user
+  ansible.builtin.file:
+    path: /var/cache/rss-bridge
+    owner: caddy
+    group: caddy
+    recurse: yes
+    state: directory
+
+- name: Copy rss-bridge whitelist
+  ansible.builtin.copy:
+    src: "rss-bridge/whitelist.txt"
+    dest: "/etc/rss-bridge/whitelist.txt"
+    mode: "0440"
+    owner: caddy
+    group: caddy
+
+- name: Copy rss-bridge config
+  ansible.builtin.template:
+    src: "rss-bridge/config.ini.php.j2"
+    dest: "/etc/rss-bridge/config.ini.php"
+    mode: "0440"
+    owner: caddy
+    group: caddy
+
+- name: Copy caddy file for rss-bridge
+  ansible.builtin.copy:
+    src: caddy/rss-bridge.caddy
+    dest: /etc/caddy/sites-enabled/rss-bridge.caddy
+    mode: "0440"
+    owner: caddy
+    group: caddy
+
+- name: Copy php-fpm config for rss-bridge
+  ansible.builtin.copy:
+    src: php/rss-bridge.conf
+    dest: "/etc/php/{{ php_version }}/fpm/pool.d/rss-bridge.conf"
+    mode: "0440"
+    owner: caddy
+    group: caddy

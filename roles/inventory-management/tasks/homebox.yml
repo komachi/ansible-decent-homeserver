@@ -1,0 +1,53 @@
+---
+- name: Create Podman user for homebox
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: homebox
+
+- name: Create homebox_api_key_pepper
+  become: true
+  become_user: homebox
+  containers.podman.podman_secret:
+    state: present
+    name: homebox_api_key_pepper
+    data: "{{ lookup('password', '/dev/null', length=48, special='') | b64encode }}"
+    skip_existing: true
+
+- name: Create podman secrets for OIDC
+  become: true
+  become_user: homebox
+  containers.podman.podman_secret:
+    state: present
+    name: "homebox-oidc-{{ item }}"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/oidc/homebox-' + item, length=32, chars=['ascii_letters', 'digits']) }}"
+  loop:
+    - client-id
+    - client-secret
+
+- name: Ensures /var/lib/homebox/.config/containers/systemd exists
+  ansible.builtin.file:
+    path: /var/lib/homebox/.config/containers/systemd
+    state: directory
+    owner: homebox
+    group: homebox
+    mode: "0755"
+
+- name: Copy homebox container config
+  ansible.builtin.copy:
+    src: systemd/homebox.container
+    dest: /var/lib/homebox/.config/containers/systemd/homebox.container
+    mode: "0600"
+    owner: homebox
+    group: homebox
+  register: homebox_container
+
+- name: Enable homebox
+  become: true
+  become_user: homebox
+  ansible.builtin.systemd:
+    scope: user
+    name: homebox
+    enabled: true
+    state: "{{ 'restarted' if homebox_container.changed else 'started' }}"
+    daemon_reload: "{{ homebox_container.changed }}"

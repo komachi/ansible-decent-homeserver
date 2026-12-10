@@ -1,0 +1,44 @@
+---
+- name: Create Podman user for qdrant
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: qdrant
+
+- name: Create podman secret for qdrant api keys
+  become: true
+  become_user: qdrant
+  containers.podman.podman_secret:
+    state: present
+    name: "qdrant-{{ item }}"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/qdrant/' + item, length=32, chars=['ascii_letters', 'digits']) }}"
+  loop:
+    - admin-api-key
+    - read-only-api-key
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: /etc/qdrant
+    state: directory
+    owner: qdrant
+    group: qdrant
+    mode: "0770"
+
+- name: Copy qdrant container config
+  ansible.builtin.copy:
+    src: systemd/qdrant.container
+    dest: /var/lib/qdrant/.config/containers/systemd/qdrant.container
+    mode: "0600"
+    owner: qdrant
+    group: qdrant
+  register: qdrant_container
+
+- name: Enable qdrant
+  become: true
+  become_user: qdrant
+  ansible.builtin.systemd:
+    scope: user
+    name: qdrant
+    enabled: true
+    state: started
+    daemon_reload: "{{ qdrant_container.changed }}"

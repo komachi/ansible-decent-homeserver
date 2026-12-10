@@ -1,0 +1,13 @@
+[Container]
+Image=ghcr.io/goauthentik/ldap:{{ authentik_tag }}
+AutoUpdate=registry
+Volume=authentik-data:/data
+UserNS=keep-id
+PublishPort=127.0.0.1:3389:3389
+Environment=AUTHENTIK_INSECURE=true
+Environment=AUTHENTIK_HOST=http://127.0.0.1:9000
+Secret=authentik-outpost-token,type=env,target=AUTHENTIK_TOKEN
+Network=pasta:-T,9000:9000
+
+[Service]
+Restart=always

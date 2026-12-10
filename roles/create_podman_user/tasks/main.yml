@@ -1,0 +1,64 @@
+---
+- name: "Create {{ user }} user"
+  ansible.builtin.user:
+    name: "{{ user }}"
+    shell: /usr/sbin/nologin
+    create_home: true
+    home: "/var/lib/{{ user }}"
+    system: true
+    groups: "{{ user_groups | default([], true) }}"
+    append: yes
+
+- name: Get /etc/subgid contents
+  ansible.builtin.slurp:
+    src: /etc/subgid
+    armor: false
+  register: subgid
+
+- name: Add subgid for {{ user }} user
+  ansible.builtin.command:
+    cmd: "usermod -w 100000-165535 {{ user }}"
+  when: subgid.content is not search('^' ~ user ~ ':', multiline=True)
+  register: add_subgid
+  changed_when: add_subgid.rc == 0
+
+- name: Get /etc/subuid contents
+  ansible.builtin.slurp:
+    src: /etc/subuid
+    armor: false
+  register: subuid
+
+- name: "Add subuid for {{ user }} user"
+  ansible.builtin.command:
+    cmd: usermod -v 100000-165535 {{ user }}
+  when: subuid.content is not search('^' ~ user ~ ':', multiline=True)
+  register: add_subuid
+  changed_when: add_subuid.rc == 0
+
+- name: "Ensures /var/lib/{{ user }}/.config/containers/systemd exists"
+  ansible.builtin.file:
+    path: "/var/lib/{{ user }}/.config/containers/systemd"
+    state: directory
+    owner: "{{ user }}"
+    group: "{{ user }}"
+    mode: "0755"
+
+- name: "Enable linger for {{ user }} user"
+  ansible.builtin.command:
+    cmd: "loginctl enable-linger {{ user }}"
+    creates: "/var/lib/systemd/linger/{{ user }}"
+
+- name: Run podman system migrate if needed
+  become: true
+  become_user: "{{ user }}"
+  ansible.builtin.command:
+    cmd: podman system migrate
+  when: add_subgid is changed or add_subuid is changed
+
+- name: Enable podman-auto-update
+  become: true
+  become_user: "{{ user }}"
+  ansible.builtin.systemd:
+    scope: user
+    name: podman-auto-update.timer
+    enabled: true

@@ -1,0 +1,7 @@
+- name: Install Valkey
+  ansible.builtin.apt:
+    name:
+      - valkey-server
+    state: present
+  tags:
+    - dependencies

@@ -1,0 +1,23 @@
+- ansible.builtin.include_tasks:
+    file: postgresql.yml
+    apply:
+      tags:
+        - postgresql
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: qdrant.yml
+    apply:
+      tags:
+        - qdrant
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: valkey.yml
+    apply:
+      tags:
+        - valkey
+  tags:
+    - always

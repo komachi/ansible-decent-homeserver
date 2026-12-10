@@ -1,0 +1,69 @@
+- name: Create Podman user for lidarr
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: lidarr
+
+- name: Create PostgreSQL user for lidarr
+  ansible.builtin.include_role:
+    name: create_postgres_user
+  vars:
+    user: lidarr
+    password: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/lidarr', length=32, chars=['ascii_letters', 'digits']) }}"
+    databases:
+      - lidarr-main
+      - lidarr-log
+
+- name: Create ACL rules
+  ansible.builtin.include_role:
+    name: create_acl
+  vars:
+    user: lidarr
+    traverse_stop_at: "{{ hdd_data_dir }}/data"
+    dirs:
+      - "{{ hdd_data_dir }}/data/downloads"
+      - "{{ hdd_data_dir }}/data/media/music"
+
+- name: Create podman secret for PostgreSQL lidarr password
+  become: true
+  become_user: lidarr
+  containers.podman.podman_secret:
+    state: present
+    name: "lidarr-postgresql-password"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/lidarr', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Copy lidarr container
+  ansible.builtin.template:
+    src: "systemd/lidarr.container.j2"
+    dest: "/var/lib/lidarr/.config/containers/systemd/lidarr.container"
+    mode: "0600"
+    owner: lidarr
+    group: lidarr
+  register: lidarr_container
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: "/etc/lidarr"
+    state: directory
+    owner: lidarr
+    group: lidarr
+    mode: "0770"
+
+- name: Copy lidarr config
+  ansible.builtin.template:
+    src: "lidarr/config.xml.j2"
+    dest: "/etc/lidarr/config.xml"
+    mode: "0600"
+    owner: lidarr
+    group: lidarr
+  register: lidarr_config
+
+- name: Enable lidarr container
+  become: true
+  become_user: lidarr
+  ansible.builtin.systemd:
+    scope: user
+    name: "lidarr"
+    enabled: true
+    state: "{{ 'restarted' if lidarr_config.changed or lidarr_container.changed else 'started' }}"
+    daemon_reload: "{{ lidarr_container.changed }}"

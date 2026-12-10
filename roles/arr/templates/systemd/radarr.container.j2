@@ -1,0 +1,20 @@
+[Container]
+Image=lscr.io/linuxserver/radarr:latest
+AutoUpdate=registry
+PublishPort=127.0.0.1:7878:7878
+Volume=/etc/radarr:/config:rw
+Volume={{ hdd_data_dir }}/data:{{ hdd_data_dir }}/data
+ContainerName=radarr
+UserNS=keep-id
+Environment=RADARR__PPOSTGRES__HOST=127.0.0.1
+Environment=RADARR__PPOSTGRES__USER=radarr
+Environment=RADARR__PPOSTGRES__MAINDB=radarr-main
+Environment=RADARR__PPOSTGRES__LOGDB=radarr-log
+Secret=radarr-postgresql-password,type=env,target=RADARR__POSTGRES__PASSWORD
+Network=pasta:-T,5432:5432,-T,8096:8096,-T,9696:9696,-T,8881:8881
+
+[Service]
+SuccessExitStatus=0
+
+[Install]
+WantedBy=default.target

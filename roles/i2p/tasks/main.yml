@@ -1,0 +1,8 @@
+---
+- name: Install i2pd
+  register: install_i2pd
+  until: install_i2pd is succeeded
+  ansible.builtin.apt:
+    name:
+      - i2pd
+    state: present

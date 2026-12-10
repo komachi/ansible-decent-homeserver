@@ -1,0 +1,14 @@
+[Container]
+Image=docker.io/glanceapp/glance:latest
+AutoUpdate=registry
+PublishPort=127.0.0.1:8080:8080
+UserNS=keep-id
+Volume=/etc/glance:/app/config:ro
+{% for service in homeserver_services if service.hide is defined and service.get('hide') is not true %}
+AddHost={{ service.host }}:host-gateway
+{% endfor %}
+[Service]
+SuccessExitStatus=0
+
+[Install]
+WantedBy=default.target

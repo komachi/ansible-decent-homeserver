@@ -1,0 +1,41 @@
+---
+- name: Create Podman user for glance
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: glance
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: /etc/glance
+    state: directory
+    owner: glance
+    group: glance
+    mode: "0770"
+
+- name: Copy glance config
+  ansible.builtin.template:
+    src: glance/glance.yml.j2
+    dest: /etc/glance/glance.yml
+    mode: "0400"
+    owner: glance
+    group: glance
+
+- name: Copy glance container config
+  ansible.builtin.template:
+    src: systemd/glance.container.j2
+    dest: /var/lib/glance/.config/containers/systemd/glance.container
+    mode: "0600"
+    owner: glance
+    group: glance
+  register: glance_container
+
+- name: Enable glance
+  become: true
+  become_user: glance
+  ansible.builtin.systemd:
+    scope: user
+    name: glance
+    enabled: true
+    state: started
+    daemon_reload: "{{ glance_container.changed }}"

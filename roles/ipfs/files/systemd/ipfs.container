@@ -1,0 +1,15 @@
+[Container]
+Image=docker.io/ipfs/kubo:latest
+AutoUpdate=registry
+PublishPort=4001:4001
+PublishPort=127.0.0.1:5002:8080
+PublishPort=127.0.0.1:5001:5001
+UserNS=keep-id
+Volume=/var/lib/ipfs/export:/export:rw
+Volume=/var/lib/ipfs/data:/data/ipfs:rw
+
+[Service]
+SuccessExitStatus=0
+
+[Install]
+WantedBy=default.target

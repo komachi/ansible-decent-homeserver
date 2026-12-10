@@ -1,0 +1,97 @@
+- ansible.builtin.include_tasks:
+    file: prepare.yml
+    apply:
+      tags:
+        - arr_prepare
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: bittorrent.yml
+    apply:
+      tags:
+        - bittorrent
+        - qbittorrent
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: soulseek.yml
+    apply:
+      tags:
+        - slskd
+        - soulseek
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: byparr.yml
+    apply:
+      tags:
+        - byparr
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: prowlarr.yml
+    apply:
+      tags:
+        - prowlarr
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: radarr.yml
+    apply:
+      tags:
+        - radarr
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: sonarr.yml
+    apply:
+      tags:
+        - sonarr
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: lidarr.yml
+    apply:
+      tags:
+        - lidarr
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: lazylibrarian.yml
+    apply:
+      tags:
+        - lazylibrarian
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: jellyfin.yml
+    apply:
+      tags:
+        - jellyfin
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: seerr.yml
+    apply:
+      tags:
+        - seerr
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: bazarr.yml
+    apply:
+      tags:
+        - bazarr
+  tags:
+    - always

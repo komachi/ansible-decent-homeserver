@@ -1,0 +1,17 @@
+
+[Container]
+Image=ghcr.io/ggml-org/llama.cpp:server-vulkan
+Label=io.containers.autoupdate=registry
+PublishPort=127.0.0.1:8091:8091
+UserNS=keep-id
+Volume=/var/lib/llamacpp/models:/models:ro
+Secret=llamacpp-api-key
+Exec=--embeddings -m /models/nomic-embed-text-v1.5.Q4_K_S.gguf --host 0.0.0.0 --api-key-file /run/secrets/llamacpp-api-key --port 8091 --ubatch-size 768
+ContainerName=llamacpp
+AddDevice=/dev/dri:/dev/dri
+
+[Service]
+SuccessExitStatus=0
+
+[Install]
+WantedBy=default.target

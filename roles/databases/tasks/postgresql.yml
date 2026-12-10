@@ -1,0 +1,8 @@
+- name: Install PostgreSQL
+  ansible.builtin.apt:
+    name:
+      - postgresql
+      - python3-psycopg2
+    state: present
+  tags:
+    - dependencies

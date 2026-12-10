@@ -1,0 +1,17 @@
+[Container]
+Image=lscr.io/linuxserver/bazarr:latest
+AutoUpdate=registry
+PublishPort=127.0.0.1:6767:6767
+Volume=/etc/bazarr:/config:rw
+Volume={{ hdd_data_dir }}/data/media:{{ hdd_data_dir }}/data/media
+ContainerName=bazarr
+UserNS=keep-id
+Environment=PGSSLCERT=/tmp/postgresql.crt
+Secret=bazarr-postgresql-password,type=env,target=POSTGRES_PASSWORD
+Network=pasta:-T,5432:5432,-T,8989:8989,-T,7878:7878,-T,8096:8096
+
+[Service]
+SuccessExitStatus=0
+
+[Install]
+WantedBy=default.target

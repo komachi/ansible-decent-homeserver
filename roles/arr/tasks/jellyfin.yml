@@ -1,0 +1,36 @@
+---
+- name: Create Podman user for jellyfin
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: jellyfin
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: jellyfin
+    group: jellyfin
+    mode: "0770"
+  loop:
+    - /etc/jellyfin
+    - "{{ hdd_data_dir }}/jellyfin/cache"
+
+- name: Copy jellyfin container config
+  ansible.builtin.template:
+    src: systemd/jellyfin.container.j2
+    dest: /var/lib/jellyfin/.config/containers/systemd/jellyfin.container
+    mode: "0600"
+    owner: jellyfin
+    group: jellyfin
+  register: jellyfin_container
+
+- name: Enable jellyfin
+  become: true
+  become_user: jellyfin
+  ansible.builtin.systemd:
+    scope: user
+    name: jellyfin
+    enabled: true
+    state: "{{ 'restarted' if jellyfin_container.changed else 'started' }}"
+    daemon_reload: "{{ jellyfin_container.changed }}"

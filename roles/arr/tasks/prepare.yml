@@ -1,0 +1,30 @@
+---
+- name: Create arr user
+  ansible.builtin.user:
+    name: arr
+    shell: /bin/false
+    create_home: true
+    home: /var/lib/arr
+    system: true
+  register: arr_user
+
+- name: Create arr group
+  ansible.builtin.group:
+    name: "arr"
+    state: present
+
+- name: Ensures arr dir exists
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: arr
+    group: arr
+    mode: "0770"
+  loop:
+    - "{{ hdd_data_dir }}/data/downloads/complete"
+    - "{{ hdd_data_dir }}/data/downloads/incomplete"
+    - "{{ hdd_data_dir }}/data/media/movies"
+    - "{{ hdd_data_dir }}/data/media/tv"
+    - "{{ hdd_data_dir }}/data/media/music"
+    - "{{ hdd_data_dir }}/data/media/podcasts"
+    - "{{ hdd_data_dir }}/data/media/books"

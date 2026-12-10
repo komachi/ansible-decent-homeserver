@@ -1,0 +1,52 @@
+---
+- name: Create Podman user for seerr
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: seerr
+
+- name: Create PostgreSQL user for seerr
+  ansible.builtin.include_role:
+    name: create_postgres_user
+  vars:
+    user: sonarr
+    password: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/seerr', length=32, chars=['ascii_letters', 'digits']) }}"
+    databases:
+      - seerr
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: seerr
+    group: seerr
+    mode: "0770"
+  loop:
+    - /etc/seerr
+
+- name: Create podman secret for PostgreSQL seerr password
+  become: true
+  become_user: seerr
+  containers.podman.podman_secret:
+    state: present
+    name: "seerr-postgresql-password"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/seerr', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Copy seerr container config
+  ansible.builtin.copy:
+    src: systemd/seerr.container
+    dest: /var/lib/seerr/.config/containers/systemd/seerr.container
+    mode: "0600"
+    owner: seerr
+    group: seerr
+  register: seerr_container
+
+- name: Enable seerr
+  become: true
+  become_user: seerr
+  ansible.builtin.systemd:
+    scope: user
+    name: seerr
+    enabled: true
+    state: "{{ 'restarted' if seerr_container.changed else 'started' }}"
+    daemon_reload: "{{ seerr_container.changed }}"

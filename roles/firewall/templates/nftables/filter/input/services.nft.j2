@@ -1,0 +1,6 @@
+meta l4proto { tcp, udp } th dport 4001 meta skuid ipfs accept comment "ipfs"
+meta l4proto { tcp, udp } th dport 12385 meta skuid qbittorrent accept comment "bittorrent"
+meta l4proto { tcp, udp } th dport 50300 meta skuid slskd accept comment "soulseek"
+meta skuid i2pd accept comment "i2pd"
+udp dport 51820 ip saddr { $local_network } accept comment "wireguard"
+tcp dport 22 ip saddr { $local_network } accept comment "ssh"

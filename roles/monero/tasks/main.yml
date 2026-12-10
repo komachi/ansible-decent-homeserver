@@ -1,0 +1,101 @@
+---
+- name: Install Monero, Tor and i2pd
+  ansible.builtin.apt:
+    name:
+      - monero
+      - i2pd
+      - tor
+    state: present
+  tags:
+    - dependencies
+
+- name: Create monero user
+  ansible.builtin.user:
+    name: monero
+    shell: /bin/false
+    create_home: true
+    home: /var/lib/monero
+    system: true
+
+- name: Create Monero data dir
+  ansible.builtin.file:
+    path: "{{ large_data_dir }}/monero"
+    state: directory
+    owner: monero
+    group: monero
+    mode: "0750"
+
+- name: Create Monero config dir
+  ansible.builtin.file:
+    path: "/etc/monero"
+    state: directory
+    owner: monero
+    group: monero
+    mode: "0550"
+
+- name: Copy i2pd Monero tunnel config
+  ansible.builtin.copy:
+    src: i2pd/monero-node.conf
+    dest: /etc/i2pd/tunnels.conf.d/monero-node.conf
+    mode: "0440"
+    owner: i2pd
+    group: i2pd
+  register: create_i2p_monero_tunnel
+
+- name: Restart i2pd if needed
+  ansible.builtin.systemd_service:
+    name: i2pd
+    state: restarted
+  when: create_i2p_monero_tunnel is changed
+
+- name: Get Monero tunnel b32 address
+  ansible.builtin.shell:
+    executable: /bin/bash
+    cmd: >
+      curl -s http://127.0.0.1:7070/?page=i2p_tunnels | grep -Eo "[a-zA-Z0-9./?=_%:-]*" | grep 18085
+  changed_when: false
+  register: i2p_monero_b32
+
+- name: Configure Monero Tor Hidden Service config
+  ansible.builtin.copy:
+    src: tor/monero-hiddenservice.conf
+    dest: /etc/tor/torrc.d/monero-hiddenservice.conf
+    mode: "0440"
+    owner: debian-tor
+    group: debian-tor
+  register: create_tor_monero_hiddenservice
+
+- name: Restart Tor if needed
+  ansible.builtin.systemd_service:
+    name: tor
+    state: restarted
+  when: create_tor_monero_hiddenservice is changed
+
+- name: Get Monero Tor Hidden service address
+  ansible.builtin.slurp:
+    src: /var/lib/tor/monerod/hostname
+    armor: false
+  register: tor_monero_hiddenservice
+
+- name: Copy monero config
+  ansible.builtin.template:
+    src: monero/monerod.conf.j2
+    dest: /etc/monero/monerod.conf
+    mode: "0440"
+    owner: monero
+    group: monero
+  register: monero_config
+
+- name: Add Monero systemd service
+  ansible.builtin.template:
+    src: systemd/monerod.service.j2
+    dest: /etc/systemd/system/monerod.service
+    mode: "0640"
+  register: monero_systemd_service
+
+- name: Enable monerod service
+  ansible.builtin.systemd_service:
+    name: monerod
+    state: "{{ 'restarted' if monero_config.changed or monero_systemd_service.changed else 'started' }}"
+    enabled: true
+    daemon_reload: "{{ monero_systemd_service.changed }}"

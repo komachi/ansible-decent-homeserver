@@ -1,0 +1,23 @@
+{
+  "yaml.customTags": [
+    "!Condition sequence",
+    "!Context scalar",
+    "!Enumerate sequence",
+    "!Env scalar",
+    "!Env sequence",
+    "!File scalar",
+    "!File sequence",
+    "!Find sequence",
+    "!FindObject sequence",
+    "!Format sequence",
+    "!If sequence",
+    "!Index scalar",
+    "!KeyOf scalar",
+    "!Value scalar",
+    "!AtIndex scalar",
+    "!ParseJSON scalar"
+  ],
+  "yaml.schemas": {
+    "https://goauthentik.io/blueprints/schema.json": "roles/iam/files/authentik/blueprints/**/*.yaml"
+  }
+}

@@ -1,0 +1,19 @@
+version: 1
+metadata:
+  name: groups
+entries:
+  - model: authentik_core.group
+    identifiers:
+      name: Admins
+    attrs:
+      is_superuser: false
+  - model: authentik_core.group
+    identifiers:
+      name: Users
+    attrs:
+      is_superuser: false
+  - model: authentik_core.group
+    identifiers:
+      name: Household
+    attrs:
+      is_superuser: false

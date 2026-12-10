@@ -1,0 +1,37 @@
+---
+- name: Create Podman user for LazyLibrarian
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: lazylibrarian
+    user_groups:
+      - arr
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: lazylibrarian
+    group: lazylibrarian
+    mode: "0770"
+  loop:
+    - /etc/lazylibrarian
+
+- name: Copy lazylibrarian container config
+  ansible.builtin.template:
+    src: systemd/lazylibrarian.container.j2
+    dest: /var/lib/lazylibrarian/.config/containers/systemd/lazylibrarian.container
+    mode: "0600"
+    owner: lazylibrarian
+    group: lazylibrarian
+  register: lazylibrarian_container
+
+- name: Enable lazylibrarian
+  become: true
+  become_user: lazylibrarian
+  ansible.builtin.systemd:
+    scope: user
+    name: lazylibrarian
+    enabled: true
+    state: "{{ 'restarted' if lazylibrarian_container.changed else 'started' }}"
+    daemon_reload: "{{ lazylibrarian_container.changed }}"

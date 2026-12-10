@@ -1,0 +1,24 @@
+- name: Install caddy
+  ansible.builtin.apt:
+    name:
+      - caddy
+    state: present
+  tags:
+    - dependencies
+
+- name: Copy Caddyfile
+  ansible.builtin.template:
+    src: caddy/Caddyfile.j2
+    dest: /etc/caddy/Caddyfile
+    owner: caddy
+    group: caddy
+    mode: "0440"
+  notify: Reload caddy
+
+- name: Ensures sites-enabled dir exists
+  ansible.builtin.file:
+    path: "/etc/caddy/sites-enabled"
+    state: directory
+    owner: caddy
+    group: caddy
+    mode: "0550"

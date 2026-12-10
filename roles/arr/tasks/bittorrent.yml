@@ -1,0 +1,92 @@
+---
+- name: "Create qbittorrent user"
+  ansible.builtin.user:
+    name: "qbittorrent"
+    shell: /bin/false
+    create_home: true
+    home: "/var/lib/qbittorrent"
+    system: true
+    groups:
+      - arr
+    append: yes
+
+- name: Install qbittorrent-nox
+  ansible.builtin.apt:
+    name:
+      - qbittorrent-nox
+    state: present
+  tags:
+    - dependencies
+
+- name: Ensures qBittorrent config dir exists
+  ansible.builtin.file:
+    path: "/var/lib/qbittorent/.config/qBittorrent"
+    state: directory
+    owner: qbittorrent
+    group: qbittorrent
+    mode: "0770"
+
+- name: Configure qBittorrent
+  community.general.ini_file:
+    path: /var/lib/qbittorent/.config/qBittorrent/qBittorrent.conf
+    section: "{{ item[0] }}"
+    option: "{{ item[1] }}"
+    value: "{{ item[2] }}"
+    create: true
+    group: "qbittorrent"
+    owner: "qbittorrent"
+    mode: "0660"
+    state: present
+  register: qbittorrent_config
+  loop:
+    - [BitTorrent, Session\AddExtensionToIncompleteFiles, "true"]
+    - [BitTorrent, Session\AddTrackersEnabled, "true"]
+    - [BitTorrent, Session\AddTrackersFromURLEnabled, "true"]
+    - [
+        BitTorrent,
+        Session\AdditionalTrackersURL,
+        "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt",
+      ]
+    - [BitTorrent, Session\AnonymousModeEnabled, "true"]
+    - [BitTorrent, Session\AlternativeGlobalDLSpeedLimit, 1000]
+    - [BitTorrent, Session\AlternativeGlobalUPSpeedLimit, 1000]
+    - [BitTorrent, Session\MaxConnections, 1000]
+    - [BitTorrent, Session\MaxConnectionsPerTorrent, 200]
+    - [BitTorrent, Session\MaxUploadsPerTorrent, 10]
+    - [BitTorrent, Session\I2P\Enabled, "true"]
+    - [BitTorrent, Session\I2P\MixedMode, "true"]
+    - [BitTorrent, Session\IgnoreSlowTorrentsForQueueing, "true"]
+    - [BitTorrent, Session\MaxActiveDownloads, 10]
+    - [BitTorrent, Session\MaxUploads, 30]
+    - [BitTorrent, Session\MaxUploadsPerTorrent, 10]
+    - [BitTorrent, Session\Port, 12385]
+    - [BitTorrent, Session\StartPaused, "false"]
+    - [
+        BitTorrent,
+        Session\DefaultSavePath,
+        "{{ hdd_data_dir }}/data/downloads/complete",
+      ]
+    - [BitTorrent, Session\TempPathEnabled, "true"]
+    - [
+        BitTorrent,
+        Session\TempPath,
+        "{{ hdd_data_dir }}/data/downloads/incomplete",
+      ]
+    - [LegalNotice, Accepted, "true"]
+    - [
+        WebUI,
+        APIKey,
+        "qbt_{{ lookup('password', 'credentials/qbittorrent/api_key', length=28, chars=['ascii_letters', 'digits']) }}",
+      ]
+    - [WebUI, Address, "0.0.0.0"]
+    - [WebUI, Port, "8881"]
+    - [WebUI, AuthSubnetWhitelist, "{{ wg_network }}"]
+    - [WebUI, LocalHostAuth, "false"]
+    - [WebUI, AuthSubnetWhitelistEnabled, "true"]
+    - [WebUI, ServerDomains, "qbittorrent.home.arpa"]
+
+- name: Enable qbittorrent systemd service
+  ansible.builtin.systemd:
+    name: qbittorrent-nox@qbittorent
+    enabled: true
+    state: "{{ 'restarted' if qbittorrent_config.changed else 'started' }}"

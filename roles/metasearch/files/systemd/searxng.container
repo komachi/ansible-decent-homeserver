@@ -1,0 +1,15 @@
+[Container]
+Image=docker.io/searxng/searxng:latest
+AutoUpdate=registry
+PublishPort=127.0.0.1:8090:8080
+UserNS=keep-id
+Volume=/etc/searxng/:/etc/searxng/
+Volume=/var/cache/searxng/:/var/cache/searxng/
+ContainerName=searxng
+Secret=searxng_secret,type=env,target=$SEARXNG_SECRET
+
+[Service]
+SuccessExitStatus=0
+
+[Install]
+WantedBy=default.target

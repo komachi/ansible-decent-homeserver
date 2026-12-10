@@ -1,0 +1,207 @@
+---
+- name: Create Podman user for authentik
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: authentik
+
+- name: Create PostgreSQL user for authentik
+  ansible.builtin.include_role:
+    name: create_postgres_user
+  vars:
+    user: authentik
+    password: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/authentik', length=32, chars=['ascii_letters', 'digits']) }}"
+    databases:
+      - authentik
+
+- name: Ensures /etc/authentik/blueprints exists
+  ansible.builtin.file:
+    path: /etc/authentik/blueprints
+    state: directory
+    owner: authentik
+    group: authentik
+    mode: "0555"
+
+- name: Copy Authentik blueprints
+  ansible.builtin.template:
+    src: "authentik/blueprints/{{ item }}.yaml.j2"
+    dest: "/etc/authentik/blueprints/{{ item }}.yaml"
+    mode: "0444"
+    owner: authentik
+    group: authentik
+  loop:
+    - groups
+    - ldap
+    - proxy-provider
+    - oidc-provider
+  register: authentic_copy_blueprints
+
+- name: Ensures /var/lib/authentik/.config/containers/systemd exists
+  ansible.builtin.file:
+    path: /var/lib/authentik/.config/containers/systemd
+    state: directory
+    owner: authentik
+    group: authentik
+    mode: "0755"
+
+- name: Copy containers
+  ansible.builtin.template:
+    src: "systemd/{{ item }}.j2"
+    dest: "/var/lib/authentik/.config/containers/systemd/{{ item }}"
+    mode: "0600"
+    owner: authentik
+    group: authentik
+  register: authentik_containers
+  loop:
+    - authentik-ldap.container
+    - authentik-server.container
+    - authentik-worker.container
+
+- name: Create podman secret for authentik-secret-key
+  become: true
+  become_user: authentik
+  containers.podman.podman_secret:
+    state: present
+    name: "authentik-secret-key"
+    data: "{{ lookup('password', '/dev/null', length=60, special='') | b64encode }}"
+    skip_existing: true
+
+- name: Create podman secret for authentik-boostrap-token
+  become: true
+  become_user: authentik
+  containers.podman.podman_secret:
+    state: present
+    name: "authentik-boostrap-token"
+    data: "{{ lookup('password', 'credentials/authentik/boostrap_token length=30') | b64encode }}"
+
+- name: Create podman secret for authentik ldapservice password
+  become: true
+  become_user: authentik
+  containers.podman.podman_secret:
+    state: present
+    name: "authentik-ldap-service-password"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/authentik/ldapservice_password', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Create podman secret for PostgreSQL password
+  become: true
+  become_user: authentik
+  containers.podman.podman_secret:
+    state: present
+    name: "authentik-postgresql-password"
+    data: "{{ lookup('password', 'credentials/postgresql/authentik length=30') }}"
+
+- name: Enable Authentik server container
+  become: true
+  become_user: authentik
+  ansible.builtin.systemd:
+    scope: user
+    name: authentik-server
+    enabled: true
+    state: started
+    daemon_reload: "{{ authentik_containers.changed }}"
+
+- name: Generate bootstrap password hash
+  become: true
+  become_user: authentik
+  ansible.builtin.shell:
+    cmd: podman exec -it systemd-authentik-server sh -c 'echo "{{ lookup('password', 'credentials/authentik/boostrap_password length=30') }}" | ak hash_password' | tail -n 1
+  no_log: true
+  register: authentik_bootstrap_password_hash
+
+- name: Create podman secret for bootstrap password hash
+  become: true
+  become_user: authentik
+  containers.podman.podman_secret:
+    state: present
+    name: "authentik-bootstrap-password-hash"
+    data: "{{ authentik_bootstrap_password_hash.stdout}}"
+
+- name: Create podman secret for bootstrap token
+  become: true
+  become_user: authentik
+  containers.podman.podman_secret:
+    state: present
+    name: "authentik-bootstrap-token"
+    data: "{{ lookup('password', 'credentials/authentik/boostrap_token length=30') | b64encode }}"
+
+- name: Enable Authentik worker container
+  become: true
+  become_user: authentik
+  ansible.builtin.systemd:
+    scope: user
+    name: "authentik-worker"
+    enabled: true
+    state: started
+    daemon_reload: "{{ authentik_containers.changed }}"
+
+- name: Create podman secrets for OIDC apps
+  become: true
+  become_user: authentik
+  containers.podman.podman_secret:
+    state: present
+    name: "authentik-{{ item.0.slug }}{{ item.1 }}"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/oidc/' + item.0.slug + item.1, length=32, chars=['ascii_letters', 'digits']) }}"
+  loop: "{{ homeserver_services | product(['-client-id', '-client-secret']) | list }}"
+  when: item.0.auth is defined and item.0.auth.type == 'oidc'
+
+- name: Get blueprints discovery task id
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:9000/api/v3/tasks/schedules/?actor_name=authentik.blueprints.v1.tasks.blueprints_discovery"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ lookup('password', 'credentials/authentik/boostrap_token length=30') | b64encode }}"
+  register: authentik_blueprints_discovery_task_id
+  when: authentic_copy_blueprints is changed
+
+- name: Trigger blueprints discovery
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:9000/api/v3/tasks/schedules/{{ authentik_blueprints_discovery_task_id.json.results[0].id }}/send/"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ lookup('password', 'credentials/authentik/boostrap_token length=30') | b64encode }}"
+  when: authentic_copy_blueprints is changed
+
+- name: Get authentik outpost token identifier
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:9000/api/v3/outposts/instances/?name__iexact=ldap"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ lookup('password', 'credentials/authentik/boostrap_token length=30') | b64encode }}"
+  register: authentik_outpost_token_identifier
+
+- name: Get authentik outpost token
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:9000/api/v3/core/tokens/{{ authentik_outpost_token_identifier.json.results[0].token_identifier }}/view_key/"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ lookup('password', 'credentials/authentik/boostrap_token length=30') | b64encode }}"
+  register: authentik_outpost_token
+
+- name: Set avatars to initials
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:9000/api/v3/admin/settings/"
+    method: PATCH
+    headers:
+      Authorization: "Bearer {{ lookup('password', 'credentials/authentik/boostrap_token length=30') | b64encode }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      avatars: initials
+
+- name: Create podman secret for authentik outpost token
+  become: true
+  become_user: authentik
+  containers.podman.podman_secret:
+    state: present
+    name: "authentik-outpost-token"
+    data: "{{ authentik_outpost_token.json.key }}"
+
+- name: Enable Authentik LDAP container
+  become: true
+  become_user: authentik
+  ansible.builtin.systemd:
+    scope: user
+    name: "authentik-ldap"
+    enabled: true
+    state: started
+    daemon_reload: "{{ authentik_containers.changed }}"

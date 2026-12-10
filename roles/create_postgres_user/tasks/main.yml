@@ -1,0 +1,14 @@
+- name: "Create PostgreSQL user for {{ user }}"
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: "{{ user }}"
+    password: "{{ password }}"
+
+- name: Create PostgreSQL db for {{ user }}
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_db:
+    name: "{{ item }}"
+    owner: "{{ user }}"
+  loop: "{{ databases }}"

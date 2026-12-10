@@ -1,0 +1,69 @@
+- name: Create Podman user for sonarr
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: sonarr
+
+- name: Create PostgreSQL db for sonarr
+  ansible.builtin.include_role:
+    name: create_postgres_user
+  vars:
+    user: sonarr
+    password: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/sonarr', length=32, chars=['ascii_letters', 'digits']) }}"
+    databases:
+      - sonarr-main
+      - sonarr-log
+
+- name: Create ACL rules
+  ansible.builtin.include_role:
+    name: create_acl
+  vars:
+    user: sonarr
+    traverse_stop_at: "{{ hdd_data_dir }}"
+    dirs:
+      - "{{ hdd_data_dir }}/data/downloads"
+      - "{{ hdd_data_dir }}/data/media/tv"
+
+- name: Create podman secret for PostgreSQL sonarr password
+  become: true
+  become_user: sonarr
+  containers.podman.podman_secret:
+    state: present
+    name: "sonarr-postgresql-password"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/sonarr', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Copy sonarr container
+  ansible.builtin.template:
+    src: "systemd/sonarr.container.j2"
+    dest: "/var/lib/sonarr/.config/containers/systemd/sonarr.container"
+    mode: "0600"
+    owner: sonarr
+    group: sonarr
+  register: sonarr_container
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: "/etc/sonarr"
+    state: directory
+    owner: sonarr
+    group: sonarr
+    mode: "0770"
+
+- name: Copy sonarr config
+  ansible.builtin.template:
+    src: "sonarr/config.xml.j2"
+    dest: "/etc/sonarr/config.xml"
+    mode: "0600"
+    owner: sonarr
+    group: sonarr
+  register: sonarr_config
+
+- name: Enable sonarr container
+  become: true
+  become_user: sonarr
+  ansible.builtin.systemd:
+    scope: user
+    name: "sonarr"
+    enabled: true
+    state: "{{ 'restarted' if sonarr_config.changed or sonarr_container.changed else 'started' }}"
+    daemon_reload: "{{ sonarr_container.changed }}"

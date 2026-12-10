@@ -1,0 +1,22 @@
+- name: Install deps
+  ansible.builtin.apt:
+    name:
+      - initramfs-tools
+      - nftables
+    state: present
+  tags:
+    - dependencies
+
+- name: Copy enable-nftables initramfs hook
+  ansible.builtin.copy:
+    src: enable-nftables.sh
+    dest: /etc/initramfs-tools/hooks/enable-nftables
+    mode: "0555"
+  notify: ["Update initramfs"]
+
+- name: Copy initramfs nftables ruleset
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/initramfs-tools/nftables.conf
+    mode: "0444"
+  notify: ["Update initramfs"]

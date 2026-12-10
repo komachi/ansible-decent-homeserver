@@ -1,0 +1,25 @@
+[Container]
+Image=ghcr.io/seerr-team/seerr:latest
+AutoUpdate=registry
+PublishPort=127.0.0.1:5055:5055
+UserNS=keep-id
+Volume=/etc/seerr:/app/config
+ContainerName=seerr
+DropCapability=ALL
+Environment=PORT=5055
+HealthCmd=wget --no-verbose --tries=1 --spider http://localhost:5055/api/v1/settings/public || exit 1
+HealthInterval=15s
+HealthRetries=3
+HealthStartPeriod=20s
+HealthTimeout=3s
+Environment=DB_TYPE=postgresql
+Environment=DB_HOST=127.0.0.1
+Environment=DB_USER=seerr
+Secret=seerr-postgresql-password,type=env,target=DB_PASS
+Network=pasta:-T,5432:5432,-T,8096:8096,-T,8989:8989,-T,7878:7878
+
+[Service]
+SuccessExitStatus=0
+
+[Install]
+WantedBy=default.target

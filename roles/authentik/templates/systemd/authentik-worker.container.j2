@@ -1,0 +1,30 @@
+[Container]
+Image=ghcr.io/goauthentik/server:{{ authentik_tag }}
+AutoUpdate=registry
+Exec=worker
+UserNS=keep-id
+ShmSize=512mb
+Volume=authentik-data:/data
+Volume=/etc/authentik/blueprints:/blueprints/custom:ro
+Environment=AUTHENTIK_POSTGRESQL__HOST=127.0.0.1
+Environment=AUTHENTIK_POSTGRESQL__NAME=authentik
+Environment=AUTHENTIK_POSTGRESQL__USER=authentik
+Environment=AUTHENTIK_WEB__BASE_URL=http://auth.home.arpa
+Environment=AUTHENTIK_BOOTSTRAP_EMAIL=admin@home.arpa
+Environment=AUTHENTIK_DISABLE_UPDATE_CHECK=true
+Environment=AUTHENTIK_ERROR_REPORTING__ENABLED=false
+Environment=AUTHENTIK_OUTPOSTS__DISCOVER=false
+Environment=AUTHENTIK_DISABLE_STARTUP_ANALYTICS=true
+Secret=authentik-ldap-service-password,type=env,target=LDAP_SERVICE_PASSWORD
+Secret=authentik-bootstrap-token,type=env,target=AUTHENTIK_BOOTSTRAP_TOKEN
+Secret=authentik-bootstrap-password-hash,type=env,target=AUTHENTIK_BOOTSTRAP_PASSWORD_HASH
+Secret=authentik-secret-key,type=env,target=AUTHENTIK_SECRET_KEY
+Secret=authentik-postgresql-password,type=env,target=AUTHENTIK_POSTGRESQL__PASSWORD
+{% for service in homeserver_services if service.auth is defined and service.auth.type == 'oidc' %}
+Secret=authentik-{{ service.slug }}-client-id,type=env,target={{ service.slug | upper }}_OIDC_CLIENT_ID
+Secret=authentik-{{ service.slug }}-client-secret,type=env,target={{ service.slug | upper }}_OIDC_CLIENT_SECRET
+{% endfor %}
+Network=pasta:-T,5432:5432
+
+[Service]
+Restart=always

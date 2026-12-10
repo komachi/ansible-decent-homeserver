@@ -1,0 +1,8 @@
+- ansible.builtin.include_tasks:
+    file: postgresql.yml
+    apply:
+      tags:
+        - pgbackrest
+        - postgresql_backup
+  tags:
+    - always

@@ -1,0 +1,93 @@
+---
+- name: ansible-decent-homeserver
+  hosts: all
+  become: true
+  gather_facts: true
+  handlers:
+    - name: Reload caddy
+      ansible.builtin.systemd_service:
+        name: caddy
+        state: reloaded
+    - name: Reload unbound
+      ansible.builtin.systemd_service:
+        name: unbound
+        state: reloaded
+    - name: Restart PostgreSQL
+      ansible.builtin.systemd_service:
+        name: postgresql
+        state: restarted
+  roles:
+    - role: debops.debops.global_handlers
+    - role: debops.debops.dropbear_initramfs
+      tags:
+        - dropbear
+        - initramfs
+    - role: nftables_initramfs
+      tags:
+        - initramfs
+    - role: web-server
+      tags:
+        - webserver
+        - caddy
+    - role: dns
+      tags:
+        - dns
+    - role: databases
+      tags:
+        - databases
+    - role: vpn-server
+      tags:
+        - vpn-server
+    - role: authentik
+      tags:
+        - iam
+        - authentik
+    - role: llm-router
+      tags:
+        - llm-router
+    - role: arr
+      tags:
+        - arr
+    - role: ipfs
+      tags:
+        - ipfs
+    - role: i2p
+      tags:
+        - i2p
+    - role: ai-inference
+      tags:
+        - ai-inference
+    - role: metasearch
+      tags:
+        - metasearch
+    - role: rss
+      tags:
+        - rss
+    - role: monero
+      tags:
+        - monero
+        - cryptocurrency
+    - role: inventory-management
+      tags:
+        - inventory-management
+    - role: syncthing
+      tags:
+        - sync
+        - syncthing
+    - role: dashboard
+      tags:
+        - dashboard
+        - glance
+    - role: backup
+      tags:
+        - backup
+    - role: firewall
+      tags:
+        - firewall
+  vars:
+    # debops vars
+    dropbear_initramfs__authorized_keys:
+      - key: '{{ lookup("file", "~/.ssh/id_homeserver.pub") }}'
+        exclusive: True
+    dropbear_initramfs__port: "2222"
+    dropbear_initramfs__disable_password_login: True

@@ -1,0 +1,8 @@
+---
+- ansible.builtin.include_tasks:
+    file: nftables.yml
+    apply:
+      tags:
+        - nftables
+  tags:
+    - always
