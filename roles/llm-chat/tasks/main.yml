@@ -1,0 +1,116 @@
+---
+- name: Create Podman user for openwebui
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: openwebui
+
+- name: Create PostgreSQL user for openwebui
+  ansible.builtin.include_role:
+    name: create_postgres_user
+  vars:
+    user: openwebui
+    password: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/openwebui', length=32, chars=['ascii_letters', 'digits']) }}"
+    databases:
+      - openwebui
+
+- name: Create podman secret for PostgreSQL openwebui password
+  become: true
+  become_user: openwebui
+  containers.podman.podman_secret:
+    state: present
+    name: "openwebui-postgresql-password"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/openwebui', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Create podman secrets for OIDC
+  become: true
+  become_user: openwebui
+  containers.podman.podman_secret:
+    state: present
+    name: "openwebui-oidc-{{ item }}"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/oidc/openwebui-' + item, length=32, chars=['ascii_letters', 'digits']) }}"
+  loop:
+    - client-id
+    - client-secret
+
+- name: Create secrets for openwebui
+  become: true
+  become_user: openwebui
+  containers.podman.podman_secret:
+    state: present
+    name: "openwebui-secret-key"
+    data: "{{ lookup('password', '/dev/null', length=64, special='') | b64encode }}"
+    skip_existing: true
+
+- name: Create podman secret for llamacpp api key
+  become: true
+  become_user: openwebui
+  containers.podman.podman_secret:
+    state: present
+    name: "openwebui-llamacpp-api-key"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/llamacpp/llamacpp-api-key', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Create podman secret for qdrant api key
+  become: true
+  become_user: openwebui
+  containers.podman.podman_secret:
+    state: present
+    name: "openwebui-qdrant-api-key"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/qdrant/admin-api-key', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Check if LiteLLM secret already stored
+  become: true
+  become_user: openwebui
+  ansible.builtin.command:
+    argv:
+      - podman
+      - secret
+      - inspect
+      - openwebui-litellm-key
+  changed_when: false
+  failed_when: false
+  register: openwebui_litellm_secret_check
+
+- name: Generate LiteLLM key for Open WebUI
+  ansible.builtin.uri:
+    url: "http://0.0.0.0:4000/key/generate"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ lookup('ansible.builtin.password', 'credentials/litellm/master-key', length=32, chars=['ascii_letters', 'digits']) }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      label: Open WebUI
+      allowed_ips:
+        - 127.0.0.1
+  no_log: true
+  register: openwebui_litellm_key
+  when: openwebui_litellm_secret_check.rc != 0
+
+- name: Create podman secret for LiteLLM api key
+  become: true
+  become_user: openwebui
+  containers.podman.podman_secret:
+    state: present
+    name: "openwebui-litellm-key"
+    data: "{{ openwebui_litellm_key.json.key }}"
+  when: openwebui_litellm_secret_check.rc != 0
+
+- name: Copy openwebui container config
+  ansible.builtin.copy:
+    src: "systemd/openwebui.container"
+    dest: "/var/lib/openwebui/.config/containers/systemd/openwebui.container"
+    mode: "0600"
+    owner: openwebui
+    group: openwebui
+  register: openwebui_container
+
+- name: Enable openwebui container
+  become: true
+  become_user: openwebui
+  ansible.builtin.systemd:
+    scope: user
+    name: "openwebui"
+    enabled: true
+    state: "{{ 'restarted' if openwebui_container.changed else 'started' }}"
+    daemon_reload: "{{ openwebui_container.changed }}"

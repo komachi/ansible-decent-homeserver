@@ -1,56 +1,15 @@
----
-- name: Create Podman user for OmniRoute
-  ansible.builtin.include_role:
-    name: create_podman_user
-  vars:
-    user: omniroute
+- ansible.builtin.include_tasks:
+    file: headroom.yml
+    apply:
+      tags:
+        - headroom
+  tags:
+    - always
 
-- name: Ensures volume dirs exists
-  ansible.builtin.file:
-    path: "/var/lib/omniroute/export"
-    state: directory
-    owner: omniroute
-    group: omniroute
-    mode: "0770"
-
-- name: Create secrets for OmniRoute
-  become: true
-  become_user: omniroute
-  containers.podman.podman_secret:
-    state: present
-    name: "{{ item }}"
-    data: "{{ lookup('password', '/dev/null', length=64, special='') | b64encode }}"
-    skip_existing: true
-  loop:
-    - omniroute-jwt-secret
-    - omniroute-api-key-secret
-    - omniroute-ws-key-secret
-
-- name: Create other secrets for OmniRoute
-  become: true
-  become_user: omniroute
-  containers.podman.podman_secret:
-    state: present
-    name: "{{ item }}"
-    data: "{{ lookup('password', 'credentials/omniroute/' + item , length=64, special='') | b64encode }}"
-  loop:
-    - omniroute-initial-password
-
-- name: Copy omniroute container config
-  ansible.builtin.copy:
-    src: "systemd/omniroute.container"
-    dest: "/var/lib/omniroute/.config/containers/systemd/omniroute.container"
-    mode: "0600"
-    owner: omniroute
-    group: omniroute
-  register: omniroute_container
-
-- name: Enable omniroute container
-  become: true
-  become_user: omniroute
-  ansible.builtin.systemd:
-    scope: user
-    name: "omniroute"
-    enabled: true
-    state: started
-    daemon_reload: "{{ omniroute_container.changed }}"
+- ansible.builtin.include_tasks:
+    file: litellm.yml
+    apply:
+      tags:
+        - litellm
+  tags:
+    - always

@@ -1,0 +1,44 @@
+---
+- name: Create Podman user for headroom
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: headroom
+
+- name: Create secret for headroom
+  become: true
+  become_user: headroom
+  containers.podman.podman_secret:
+    state: present
+    name: "headroom-proxy-token"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/headroom/proxy-token', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: headroom
+    group: headroom
+    mode: "0770"
+  loop:
+    - /var/lib/headroom/workspace
+    - /etc/headroom
+
+- name: Copy headroom container config
+  ansible.builtin.copy:
+    src: "systemd/headroom.container"
+    dest: "/var/lib/headroom/.config/containers/systemd/headroom.container"
+    mode: "0600"
+    owner: headroom
+    group: headroom
+  register: headroom_container
+
+- name: Enable headroom container
+  become: true
+  become_user: headroom
+  ansible.builtin.systemd:
+    scope: user
+    name: "headroom"
+    enabled: true
+    state: "{{ 'restarted' if headroom_container.changed else 'started' }}"
+    daemon_reload: "{{ headroom_container.changed }}"

@@ -46,6 +46,16 @@ homeserver_services:
     slug: omniroute
     port: 20128
     homepage: https://omniroute.online
+  - name: LiteLLM
+    host: litellm.home.arpa
+    icon: sh:litellm
+    slug: litellm
+    port: 4000
+    auth:
+      type: oidc
+      group: Admins
+      redirect_uri: http://litellm.home.arpa/sso/callback
+    homepage: https://litellm.ai
   - name: Qdrant
     host: qdrant.home.arpa
     url: http://qdrant.home.arpa/dashboard
@@ -221,3 +231,12 @@ homeserver_services:
       type: oidc
       group: Users
       redirect_uri: http://miniflux.home.arpa/oauth2/oidc/callback
+  - name: Open WebUI
+    host: openwebui.home.arpa
+    icon: sh:openwebui
+    slug: openwebui
+    port: 5000
+    auth:
+      type: oidc
+      group: Users
+      redirect_uri: http://openwebui.home.arpa/oauth/oidc/callback

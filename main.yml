@@ -7,7 +7,7 @@
     - name: Reload caddy
       ansible.builtin.systemd_service:
         name: caddy
-        state: reloaded
+        state: restarted
     - name: Reload unbound
       ansible.builtin.systemd_service:
         name: unbound
@@ -45,6 +45,11 @@
     - role: llm-router
       tags:
         - llm-router
+        - litellm
+    - role: llm-chat
+      tags:
+        - llm-chat
+        - openwebui
     - role: arr
       tags:
         - arr

@@ -1,0 +1,114 @@
+---
+- name: Create Podman user for LiteLLM
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: litellm
+
+- name: Create PostgreSQL user for LiteLLM
+  ansible.builtin.include_role:
+    name: create_postgres_user
+  vars:
+    user: litellm
+    password: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/litellm', length=32, chars=['ascii_letters', 'digits']) }}"
+    databases:
+      - litellm
+
+- name: Create podman secret for PostgreSQL LiteLLM password
+  become: true
+  become_user: litellm
+  containers.podman.podman_secret:
+    state: present
+    name: "litellm-postgresql-password"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/litellm', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Create podman secrets for OIDC
+  become: true
+  become_user: litellm
+  containers.podman.podman_secret:
+    state: present
+    name: "litellm-oidc-{{ item }}"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/oidc/litellm-' + item, length=32, chars=['ascii_letters', 'digits']) }}"
+  loop:
+    - client-id
+    - client-secret
+
+- name: Create secrets for LiteLLM
+  become: true
+  become_user: litellm
+  containers.podman.podman_secret:
+    state: present
+    name: "{{ item }}"
+    data: "{{ lookup('password', '/dev/null', length=64, special='') | b64encode }}"
+    skip_existing: true
+  loop:
+    - litellm-master-key
+    - litellm-salt-key
+
+- name: Create secret for headroom proxy token
+  become: true
+  become_user: litellm
+  containers.podman.podman_secret:
+    state: present
+    name: "litellm-headroom-api-key"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/headroom/proxy-token', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Create podman secret for llamacpp api key
+  become: true
+  become_user: litellm
+  containers.podman.podman_secret:
+    state: present
+    name: "litellm-llamacpp-api-key"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/llamacpp/llamacpp-api-key', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Create podman secret for qdrant api key
+  become: true
+  become_user: litellm
+  containers.podman.podman_secret:
+    state: present
+    name: "litellm-qdrant-api-key"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/qdrant/admin-api-key', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Create secret for LiteLLM master key
+  become: true
+  become_user: litellm
+  containers.podman.podman_secret:
+    state: present
+    name: "litellm-master-key"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/litellm/master-key', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Ensures /etc/litellm dir exists
+  ansible.builtin.file:
+    path: "/etc/litellm"
+    state: directory
+    owner: litellm
+    group: litellm
+    mode: "0550"
+
+- name: Copy litellm config
+  ansible.builtin.copy:
+    src: "litellm/config.yaml"
+    dest: "/etc/litellm/config.yaml"
+    mode: "0440"
+    owner: litellm
+    group: litellm
+  register: litellm_config
+
+- name: Copy litellm container config
+  ansible.builtin.copy:
+    src: "systemd/litellm.container"
+    dest: "/var/lib/litellm/.config/containers/systemd/litellm.container"
+    mode: "0600"
+    owner: litellm
+    group: litellm
+  register: litellm_container
+
+- name: Enable litellm container
+  become: true
+  become_user: litellm
+  ansible.builtin.systemd:
+    scope: user
+    name: "litellm"
+    enabled: true
+    state: "{{ 'restarted' if litellm_config.changed or litellm_container.changed else 'started' }}"
+    daemon_reload: "{{ litellm_container.changed }}"

@@ -124,16 +124,6 @@
     name: "authentik-bootstrap-token"
     data: "{{ lookup('password', 'credentials/authentik/boostrap_token length=30') | b64encode }}"
 
-- name: Enable Authentik worker container
-  become: true
-  become_user: authentik
-  ansible.builtin.systemd:
-    scope: user
-    name: "authentik-worker"
-    enabled: true
-    state: started
-    daemon_reload: "{{ authentik_containers.changed }}"
-
 - name: Create podman secrets for OIDC apps
   become: true
   become_user: authentik
@@ -143,6 +133,17 @@
     data: "{{ lookup('ansible.builtin.password', 'credentials/oidc/' + item.0.slug + item.1, length=32, chars=['ascii_letters', 'digits']) }}"
   loop: "{{ homeserver_services | product(['-client-id', '-client-secret']) | list }}"
   when: item.0.auth is defined and item.0.auth.type == 'oidc'
+  register: authentik_oidc_secrets
+
+- name: Enable Authentik worker container
+  become: true
+  become_user: authentik
+  ansible.builtin.systemd:
+    scope: user
+    name: "authentik-worker"
+    enabled: true
+    state: "{{ 'restarted' if authentik_oidc_secrets.changed else 'started' }}"
+    daemon_reload: "{{ authentik_containers.changed }}"
 
 - name: Get blueprints discovery task id
   ansible.builtin.uri:
