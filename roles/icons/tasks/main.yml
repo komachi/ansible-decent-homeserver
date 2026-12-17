@@ -1,0 +1,27 @@
+---
+- name: Create dir for icons
+  ansible.builtin.file:
+    path: /usr/local/share/services-icons
+    state: directory
+    owner: caddy
+    group: caddy
+    mode: "0550"
+
+- name: Download icons
+  ansible.builtin.get_url:
+    url: "{{ item.icon }}"
+    dest: "/usr/local/share/services-icons/{{ item.icon | basename }}"
+    mode: "0440"
+    owner: caddy
+    group: caddy
+  loop: "{{ homeserver_services | list }}"
+  when: item.icon is defined
+
+- name: Copy caddy file for Dashboard Icons
+  ansible.builtin.copy:
+    src: caddy/icons.caddy
+    dest: /etc/caddy/sites-enabled/icons.caddy
+    mode: "0440"
+    owner: caddy
+    group: caddy
+  notify: Reload caddy

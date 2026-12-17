@@ -20,6 +20,7 @@
     mode: "0400"
     owner: glance
     group: glance
+  register: glance_config
 
 - name: Copy glance container config
   ansible.builtin.template:
@@ -37,5 +38,5 @@
     scope: user
     name: glance
     enabled: true
-    state: started
+    state: "{{ 'restarted' if glance_container.changed or glance_config.changed else 'started' }}"
     daemon_reload: "{{ glance_container.changed }}"

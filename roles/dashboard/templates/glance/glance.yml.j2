@@ -13,13 +13,8 @@ pages:
             cache: 1m
             title: Services
             sites:
-{% for service in homeserver_services if service.hide is defined and service.get('hide') is not true %}
+{% for service in homeserver_services if service.hide is not defined or service.get('hide') is not true %}
               - title: "{{ service.name }}"
                 url: "{{ service.url if service.url is defined else 'http://' ~ service.host }}"
-                icon: "{{ service.icon }}"
+                icon: "http://icons.home.arpa/{{ service.icon | basename }}"
 {% endfor %}
-          - type: server-stats
-            servers:
-              - type: local
-                hide-swap: true
-                name: Services

@@ -1,0 +1,97 @@
+- name: Create Podman user for maintainerr
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: maintainerr
+
+- name: Create ACL rules
+  ansible.builtin.include_role:
+    name: create_acl
+  vars:
+    user: maintainerr
+    traverse_stop_at: "{{ hdd_data_dir }}"
+    dirs:
+      - "{{ hdd_data_dir }}/data/downloads"
+      - "{{ hdd_data_dir }}/data/media/movies"
+      - "{{ hdd_data_dir }}/data/media/tv"
+
+- name: Copy maintainerr container
+  ansible.builtin.template:
+    src: "systemd/maintainerr.container.j2"
+    dest: "/var/lib/maintainerr/.config/containers/systemd/maintainerr.container"
+    mode: "0600"
+    owner: maintainerr
+    group: maintainerr
+  register: maintainerr_container
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: "/var/lib/maintainerr/data"
+    state: directory
+    owner: maintainerr
+    group: maintainerr
+    mode: "0770"
+
+- name: Enable maintainerr container
+  become: true
+  become_user: maintainerr
+  ansible.builtin.systemd:
+    scope: user
+    name: "maintainerr"
+    enabled: true
+    state: "{{ 'restarted' if maintainerr_container.changed else 'started' }}"
+    daemon_reload: "{{ maintainerr_container.changed }}"
+
+- name: Install sqlite3
+  ansible.builtin.apt:
+    name:
+      - sqlite3
+    state: present
+  tags:
+    - dependencies
+
+- name: Add radarr/sonarr integration
+  become: true
+  become_user: maintainerr
+  ansible.builtin.command:
+    argv:
+      - sqlite3
+      - /var/lib/maintainerr/data/maintainerr.sqlite
+    stdin: |
+      .bail on
+      .parameter init
+      .parameter set :serverName '{{ item.serverName }}'
+      .parameter set :url '{{ item.url }}'
+      .parameter set :apiKey '{{ item.apiKey }}'
+      CREATE TABLE IF NOT EXISTS "{{ item.table }}" (
+              "id" integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+              "serverName" varchar NOT NULL,
+              "url" varchar,
+              "apiKey" varchar,
+              "tagExclusions" boolean NOT NULL DEFAULT (0),
+              "exclusionTag" varchar NOT NULL DEFAULT ('dnd'),
+              "untagOnUnexclude" boolean NOT NULL DEFAULT (0)
+          );
+      BEGIN TRANSACTION;
+      UPDATE "{{ item.table }}"
+      SET "serverName" = :serverName,
+          "apiKey" = :apiKey
+      WHERE "url" = :url;
+      INSERT INTO "{{ item.table }}" ("serverName", "url", "apiKey")
+      SELECT :serverName, :url, :apiKey
+      WHERE NOT EXISTS (
+        SELECT 1 FROM "{{ item.table }}" WHERE "url" = :url
+      );
+      SELECT total_changes() > 0;
+      COMMIT;
+  register: maintainerr_sqlite_result
+  changed_when: maintainerr_sqlite_result.stdout | trim == "1"
+  loop:
+    - table: radarr_settings
+      serverName: Radarr
+      url: http://127.0.0.1:7878
+      apiKey: "{{ lookup('ansible.builtin.password', 'credentials/radarr_api_key', length=32, chars=['ascii_letters', 'digits']) }}"
+    - table: sonarr_settings
+      serverName: sonarr
+      url: http://127.0.0.1:8989
+      apiKey: "{{ lookup('ansible.builtin.password', 'credentials/sonarr_api_key', length=32, chars=['ascii_letters', 'digits']) }}"

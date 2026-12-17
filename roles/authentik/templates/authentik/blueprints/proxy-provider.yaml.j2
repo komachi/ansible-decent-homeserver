@@ -28,6 +28,9 @@ entries:
       meta_launch_url: http://{{ service.host }}
       provider: !KeyOf provider-{{ service.slug }}
       policy_engine_mode: all
+{% if service.icon is defined %}
+      icon: http://icons.home.arpa/{{ service.icon | basename }}
+{% endif %}
 
   - model: authentik_policies.policybinding
     identifiers:

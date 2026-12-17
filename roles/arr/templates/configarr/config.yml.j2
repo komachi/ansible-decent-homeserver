@@ -1,0 +1,155 @@
+trashGuideUrl: https://github.com/TRaSH-Guides/Guides
+trashRevision: master
+telemetry: false
+
+x-download-clients:
+  qbittorrent: &qbittorrent
+    name: qBittorrent
+    type: QBittorrent
+    enable: true
+    fields:
+      host: 127.0.0.1
+      port: 8881
+      apiKey: !file /run/secrets/qbittorrent-api-key
+
+sonarr:
+  series:
+    base_url: http://127.0.0.1:8989
+    api_key: !file /run/secrets/sonarr-api-key
+    include:
+      # WEB-1080p (Alternative)
+      - template: 9d142234e45d6143785ac55f5a9e8dc9
+        source: TRASH
+      # series quality definition
+      - template: bef99584217af744e404ed44a33af589
+        source: TRASH
+    root_folders:
+      - "{{ hdd_data_dir }}/data/media/tv"
+    download_clients:
+      data:
+        - <<: *qbittorrent
+      delete_unmanaged:
+        enabled: true
+    delete_unmanaged_quality_profiles:
+      enabled: true
+
+radarr:
+  movies:
+    base_url: http://127.0.0.1:7878
+    api_key: !file /run/secrets/radarr-api-key
+    include:
+      # HD Bluray + WEB
+      - template: d1d67249d3890e49bc12e275d989a7e9
+        source: TRASH
+      # movie quality definition
+      - template: aed34b9f60ee115dfa7918b742336277
+        source: TRASH
+    root_folders:
+      - "{{ hdd_data_dir }}/data/media/movies"
+    download_clients:
+      data:
+        - <<: *qbittorrent
+      delete_unmanaged:
+        enabled: true
+    delete_unmanaged_quality_profiles:
+      enabled: true
+
+lidarr:
+  music:
+    base_url: http://127.0.0.1:8686
+    api_key: !file /run/secrets/lidarr-api-key
+    quality_profiles:
+      - name: Any
+        upgrade:
+          until_score: 1004
+    metadata_profiles:
+      - name: Standard
+        primary_types:
+          - Album
+          - EP
+          - Single
+        secondary_types:
+          - Studio
+        release_statuses:
+          - Official
+    root_folders:
+      - name: music
+        metadata_profile: Standard
+        quality_profile: Any
+        path: "{{ hdd_data_dir }}/data/media/music"
+    download_clients:
+      data:
+        - <<: *qbittorrent
+      delete_unmanaged:
+        enabled: true
+
+prowlarr:
+  main:
+    base_url: http://127.0.0.1:9696
+    api_key: !file /run/secrets/prowlarr-api-key
+    sync_profiles:
+      data:
+        - name: Standard
+          enable_rss: true
+          minimum_seeders: 1
+    indexers:
+      data:
+        - name: EZTV
+          definition: eztv
+          enable: true
+          sync_profile: Standard
+          tags:
+            - cloudflare
+        - name: YTS
+          definition: yts
+          enable: true
+          sync_profile: Standard
+          tags:
+            - cloudflare
+        - name: 1337x
+          definition: 1337x
+          enable: true
+          sync_profile: Standard
+          tags:
+            - cloudflare
+    indexer_proxies:
+      data:
+        - name: Byparr
+          type: FlareSolverr
+          fields:
+            host: http://127.0.0.1:8191/
+          tags:
+            - cloudflare
+      delete_unmanaged:
+        enabled: true
+    applications:
+      data:
+        - name: Sonarr
+          type: Sonarr
+          sync_level: fullSync
+          fields:
+            prowlarrUrl: http://127.0.0.1:9696
+            baseUrl: http://127.0.0.1:8989
+            apiKey: !file /run/secrets/sonarr-api-key
+        - name: Radarr
+          type: Radarr
+          sync_level: fullSync
+          fields:
+            prowlarrUrl: http://127.0.0.1:9696
+            baseUrl: http://127.0.0.1:7878
+            apiKey: !file /run/secrets/radarr-api-key
+        - name: Lidarr
+          type: Lidarr
+          sync_level: fullSync
+          fields:
+            prowlarrUrl: http://127.0.0.1:9696
+            baseUrl: http://127.0.0.1:8686
+            apiKey: !file /run/secrets/lidarr-api-key
+      sync_indexers: true
+      delete_unmanaged:
+        enabled: true
+    download_clients:
+      data:
+        - <<: *qbittorrent
+      delete_unmanaged:
+        enabled: true

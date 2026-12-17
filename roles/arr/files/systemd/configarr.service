@@ -1,0 +1,6 @@
+[Unit]
+Description=Configarr
+
+[Service]
+Type=simple
+ExecStart=podman run --rm -v /etc/configarr:/app/config -v configarr-repos:/app/repos -e CONFIGARR_ENABLE_MERGE=true --secret=lidarr-api-key --secret=prowlarr-api-key --secret=radarr-api-key --secret=sonarr-api-key --secret=qbittorrent-api-key --network pasta:-T,8989:8989,-T,7878:7878,-T,8686:8686,-T,9696:9696 docker.io/configarr/configarr:latest

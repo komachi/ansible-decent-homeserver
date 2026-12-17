@@ -1,0 +1,10 @@
+[Unit]
+Description=Configarr timer
+
+[Timer]
+OnCalendar=*-*-* 01:00:00
+Persistent=true
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target

@@ -95,3 +95,19 @@
         - bazarr
   tags:
     - always
+
+- ansible.builtin.include_tasks:
+    file: configarr.yml
+    apply:
+      tags:
+        - configarr
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: maintainerr.yml
+    apply:
+      tags:
+        - maintainerr
+  tags:
+    - always

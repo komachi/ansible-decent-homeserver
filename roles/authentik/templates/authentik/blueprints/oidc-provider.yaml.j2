@@ -34,9 +34,6 @@ entries:
             "preferred_username": request.user.username,
             "nickname": request.user.username,
             "groups": [group.name for group in request.user.groups.all()],
-            # Only expose URL-based avatars: generated avatars are inline base64
-            # SVG data URIs, which would bloat the ID/access token for every
-            # user without a real avatar URL (OIDC expects a URL here).
             "picture": avatar if avatar and not avatar.startswith("data:") else None,
         })
 
@@ -95,6 +92,9 @@ entries:
       open_in_new_tab: true
       meta_launch_url: http://{{ service.host }}
       policy_engine_mode: all
+{% if service.icon is defined %}
+      icon: http://icons.home.arpa/{{ service.icon | basename }}
+{% endif %}
   - model: authentik_policies.policybinding
     identifiers:
       target: !KeyOf {{ service.slug }}-application

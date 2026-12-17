@@ -1,0 +1,4 @@
+http://icons.home.arpa {
+  root * /usr/local/share/services-icons
+  file_server
+}

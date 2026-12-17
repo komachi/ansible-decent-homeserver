@@ -1,0 +1,21 @@
+[Unit]
+Description=Maintainerr
+
+[Container]
+Image=ghcr.io/maintainerr/maintainerr:latest
+ContainerName=maintainerr
+UserNS=keep-id:uid=1000,gid=1000
+Volume=/var/lib/maintainerr/data:/opt/data:Z
+Volume={{ hdd_data_dir }}/data:{{ hdd_data_dir }}/data:Z
+PublishPort=127.0.0.1:6246:6246
+Environment=TELEMETRY=off
+Environment=CORS_ALLOWED_ORIGINS=http://maintainerr.home.arpa
+AutoUpdate=registry
+Network=pasta:-T,8096:8096,-T,5055:5055,-T,8989:8989,-T,7878:7878,-T,8881:8881
+
+[Service]
+Restart=always
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

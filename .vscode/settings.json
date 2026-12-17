@@ -15,7 +15,9 @@
     "!KeyOf scalar",
     "!Value scalar",
     "!AtIndex scalar",
-    "!ParseJSON scalar"
+    "!ParseJSON scalar",
+    "!file",
+    "!ENV"
   ],
   "yaml.schemas": {
     "https://goauthentik.io/blueprints/schema.json": "roles/iam/files/authentik/blueprints/**/*.yaml"

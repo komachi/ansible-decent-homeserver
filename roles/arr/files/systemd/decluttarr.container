@@ -1,0 +1,17 @@
+[Container]
+Image=ghcr.io/manimatter/decluttarr:latest
+AutoUpdate=registry
+UserNS=keep-id
+Volume=/etc/decluttarr:/app/config:ro
+ContainerName=decluttarr
+Secret=sonarr-api-key,type=env,target=SONARR_API_KEY
+Secret=radarr-api-key,type=env,target=RADARR_API_KEY
+Secret=lidarr-api-key,type=env,target=LIDARR_API_KEY
+Secret=qbittorrent-api-key,type=env,target=QBITTORRENT_API_KEY
+Network=pasta:-T,8989:8989,-T,7878:7878,-T,8686:8686,-T,8881:8881
+
+[Service]
+SuccessExitStatus=0
+
+[Install]
+WantedBy=default.target

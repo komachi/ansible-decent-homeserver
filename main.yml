@@ -38,6 +38,9 @@
     - role: vpn-server
       tags:
         - vpn-server
+    - role: icons
+      tags:
+        - icons
     - role: authentik
       tags:
         - iam

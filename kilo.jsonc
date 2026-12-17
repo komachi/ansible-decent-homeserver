@@ -1,0 +1,10 @@
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "permission": {
+    "read": {
+      "credentials": "deny",
+      "hosts.yml": "deny",
+      "*": "allow"
+    }
+  }
+}

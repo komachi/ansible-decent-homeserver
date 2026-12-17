@@ -39,6 +39,7 @@
     mode: "0440"
     owner: caddy
     group: caddy
+  notify: Reload caddy
 
 - name: Copy php-fpm config for rss-bridge
   ansible.builtin.copy:

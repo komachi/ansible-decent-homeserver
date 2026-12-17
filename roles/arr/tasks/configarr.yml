@@ -1,0 +1,72 @@
+---
+- name: Create Podman user for configarr
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: configarr
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: "/etc/configarr"
+    state: directory
+    owner: configarr
+    group: configarr
+    mode: "0550"
+
+- name: Copy configarr config
+  ansible.builtin.template:
+    src: "configarr/config.yml.j2"
+    dest: "/etc/configarr/config.yml"
+    mode: "0600"
+    owner: configarr
+  register: configarr_config
+
+- name: Create podman secrets for Configarr
+  become: true
+  become_user: configarr
+  containers.podman.podman_secret:
+    state: present
+    name: "{{ item.name }}"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/' + item.path, length=32, chars=['ascii_letters', 'digits']) }}"
+  loop:
+    - name: lidarr-api-key
+      path: lidarr_api_key
+    - name: prowlarr-api-key
+      path: prowlarr_api_key
+    - name: radarr-api-key
+      path: radarr_api_key
+    - name: sonarr-api-key
+      path: sonarr_api_key
+    - name: qbittorrent-api-key
+      path: qbittorrent/api_key
+
+- name: Copy Configarr service and timer
+  ansible.builtin.copy:
+    src: "systemd/configarr.{{ item }}"
+    dest: "/var/lib/configarr/.config/systemd/user/configarr.{{ item }}"
+    mode: "0600"
+    owner: configarr
+    group: configarr
+  loop:
+    - service
+    - timer
+  register: configarr_services
+
+- name: Enable configarr timer
+  become: true
+  become_user: configarr
+  ansible.builtin.systemd:
+    scope: user
+    name: configarr.timer
+    state: started
+    enabled: true
+    daemon_reload: "{{ configarr_services.changed }}"
+
+- name: Run Configarr
+  become: true
+  become_user: configarr
+  ansible.builtin.systemd:
+    scope: user
+    name: configarr.service
+    state: started
+  when: configarr_config.changed
