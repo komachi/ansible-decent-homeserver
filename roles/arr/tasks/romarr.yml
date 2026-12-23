@@ -1,0 +1,100 @@
+---
+- name: Create Podman user for romarr
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: romarr
+
+- name: Create PostgreSQL user for romarr
+  ansible.builtin.include_role:
+    name: create_postgres_user
+  vars:
+    user: romarr
+    password: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/romarr', length=32, chars=['ascii_letters', 'digits']) }}"
+    databases:
+      - romarr
+
+- name: Create podman secret for PostgreSQL ROMArr connection uri
+  become: true
+  become_user: romarr
+  containers.podman.podman_secret:
+    state: present
+    name: "romarr-database-url"
+    data: "postgresql://romarr:{{ lookup('ansible.builtin.password', 'credentials/postgresql/romarr', length=32, chars=['ascii_letters', 'digits']) }}@127.0.0.1:5432/romarr"
+
+- name: Create romarr-auth-secret-key
+  become: true
+  become_user: romarr
+  containers.podman.podman_secret:
+    state: present
+    name: romarr-auth-secret-key
+    data: "{{ lookup('password', '/dev/null', length=32, chars=['ascii_letters', 'digits']) }}"
+    skip_existing: true
+
+- name: Create ACL rules
+  ansible.builtin.include_role:
+    name: create_acl
+  vars:
+    user: romarr
+    traverse_stop_at: "{{ hdd_data_dir }}"
+    dirs:
+      - "{{ hdd_data_dir }}/data/media/games"
+      - "{{ hdd_data_dir }}/data/downloads"
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: romarr
+    group: romarr
+    mode: "0770"
+  loop:
+    - /etc/romarr
+
+- name: Create podman secrets for OIDC
+  become: true
+  become_user: romarr
+  containers.podman.podman_secret:
+    state: present
+    name: "romarr-oidc-{{ item }}"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/oidc/romarr-' + item, length=32, chars=['ascii_letters', 'digits']) }}"
+  loop:
+    - client-id
+    - client-secret
+
+- name: Create podman secrets for ROMArr
+  become: true
+  become_user: romarr
+  containers.podman.podman_secret:
+    state: present
+    name: "{{ item.name }}"
+    data: "{{ item.data }}"
+  no_log: true
+  loop:
+    - name: romarr-api-key
+      data: "{{ lookup('ansible.builtin.password', 'credentials/romar/romarr_api_key', length=32, chars=['ascii_letters', 'digits']) }}"
+    - name: romm-api-key
+      data: "rmm_{{ lookup('ansible.builtin.password', 'credentials/romm/romarr_client_token', length=68, chars=['ascii_letters', 'digits']) }}"
+    - name: prowlarr-api-key
+      data: "{{ lookup('ansible.builtin.password', 'credentials/prowlarr_api_key', length=32, chars=['ascii_letters', 'digits']) }}"
+    - name: qbittorrent-api-key
+      data: "qbt_{{ lookup('ansible.builtin.password', 'credentials/qbittorrent/api_key', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Copy romarr container config
+  ansible.builtin.template:
+    src: systemd/romarr.container.j2
+    dest: /var/lib/romarr/.config/containers/systemd/romarr.container
+    mode: "0600"
+    owner: romarr
+    group: romarr
+  register: romarr_container
+
+- name: Enable romarr
+  become: true
+  become_user: romarr
+  ansible.builtin.systemd:
+    scope: user
+    name: romarr
+    enabled: true
+    state: "{{ 'restarted' if romarr_container.changed else 'started' }}"
+    daemon_reload: "{{ romarr_container.changed }}"

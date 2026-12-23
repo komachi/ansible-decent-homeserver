@@ -153,3 +153,35 @@ prowlarr:
         - <<: *qbittorrent
       delete_unmanaged:
         enabled: true
+
+seerr:
+  main:
+    base_url: http://127.0.0.1:5055
+    api_key: !file /run/secrets/seerr-api-key
+    main_settings:
+      application_title: Seerr
+      local_login: false
+      media_server_login: true
+      version_check: false
+    radarr_servers:
+      data:
+        - name: Radarr
+          url: http://127.0.0.1:7878
+          api_key: !file /run/secrets/radarr-api-key
+          active_profile: HD Bluray + WEB
+          active_directory: "{{ hdd_data_dir }}/data/media/movies"
+          default: true
+    sonarr_servers:
+      data:
+        - name: Sonarr
+          url: http://127.0.0.1:8989
+          api_key: !file /run/secrets/sonarr-api-key
+          active_profile: WEB-1080p (Alternative)
+          active_directory: "{{ hdd_data_dir }}/data/media/tv"
+          default: true
+    media_server:
+      type: jellyfin
+      url: http://127.0.0.1:8096
+      external_url: http://jellyfin.home.arpa
+      api_key: !file /run/secrets/seerr-jellyfin-api-key
+      libraries: [Movies, Shows]

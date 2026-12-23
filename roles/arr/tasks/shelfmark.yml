@@ -1,0 +1,82 @@
+---
+- name: Create Podman user for shelfmark
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: shelfmark
+
+- name: Create ACL rules
+  ansible.builtin.include_role:
+    name: create_acl
+  vars:
+    user: shelfmark
+    traverse_stop_at: "{{ hdd_data_dir }}/data"
+    dirs:
+      - "{{ hdd_data_dir }}/data/downloads"
+      - "{{ hdd_data_dir }}/data/media/books"
+      - "{{ hdd_data_dir }}/data/media/audiobooks"
+      - "{{ hdd_data_dir }}/data/media/calibre"
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: shelfmark
+    group: shelfmark
+    mode: "0770"
+  loop:
+    - /etc/shelfmark
+
+- name: Create podman secrets for OIDC
+  become: true
+  become_user: shelfmark
+  containers.podman.podman_secret:
+    state: present
+    name: "shelfmark-oidc-{{ item }}"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/oidc/shelfmark-' + item, length=32, chars=['ascii_letters', 'digits']) }}"
+  loop:
+    - client-id
+    - client-secret
+
+- name: Create shelfmark api key
+  become: true
+  become_user: shelfmark
+  containers.podman.podman_secret:
+    state: present
+    name: "shelfmark-api-key"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/shelfmark/shelfmark_api_key', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Create podman secrets for Shelfmark
+  become: true
+  become_user: shelfmark
+  containers.podman.podman_secret:
+    state: present
+    name: "{{ item.name }}"
+    data: "{{ item.data }}"
+  no_log: true
+  loop:
+    - name: slskd-api-key
+      data: "{{ lookup('ansible.builtin.password', 'credentials/slskd/slskd_api_key', length=32, chars=['ascii_letters', 'digits']) }}"
+    - name: prowlarr-api-key
+      data: "{{ lookup('ansible.builtin.password', 'credentials/prowlarr_api_key', length=32, chars=['ascii_letters', 'digits']) }}"
+    - name: qbittorrent-api-key
+      data: "qbt_{{ lookup('ansible.builtin.password', 'credentials/qbittorrent/api_key', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Copy shelfmark container config
+  ansible.builtin.template:
+    src: systemd/shelfmark.container.j2
+    dest: /var/lib/shelfmark/.config/containers/systemd/shelfmark.container
+    mode: "0600"
+    owner: shelfmark
+    group: shelfmark
+  register: shelfmark_container
+
+- name: Enable shelfmark
+  become: true
+  become_user: shelfmark
+  ansible.builtin.systemd:
+    scope: user
+    name: shelfmark
+    enabled: true
+    state: "{{ 'restarted' if shelfmark_container.changed else 'started' }}"
+    daemon_reload: "{{ shelfmark_container.changed }}"

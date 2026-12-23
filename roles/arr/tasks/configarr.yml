@@ -21,24 +21,34 @@
     owner: configarr
   register: configarr_config
 
+- name: Create Jellyfin API key for Seerr
+  ansible.builtin.include_role:
+    name: create_jellyfin_api_key
+  vars:
+    api_key_name: seerr
+
 - name: Create podman secrets for Configarr
   become: true
   become_user: configarr
   containers.podman.podman_secret:
     state: present
     name: "{{ item.name }}"
-    data: "{{ lookup('ansible.builtin.password', 'credentials/' + item.path, length=32, chars=['ascii_letters', 'digits']) }}"
+    data: "{{ item.data }}"
   loop:
     - name: lidarr-api-key
-      path: lidarr_api_key
+      data: "{{ lookup('ansible.builtin.password', 'credentials/lidarr_api_key', length=32, chars=['ascii_letters', 'digits']) }}"
     - name: prowlarr-api-key
-      path: prowlarr_api_key
+      data: "{{ lookup('ansible.builtin.password', 'credentials/prowlarr_api_key', length=32, chars=['ascii_letters', 'digits']) }}"
     - name: radarr-api-key
-      path: radarr_api_key
+      data: "{{ lookup('ansible.builtin.password', 'credentials/radarr_api_key', length=32, chars=['ascii_letters', 'digits']) }}"
     - name: sonarr-api-key
-      path: sonarr_api_key
+      data: "{{ lookup('ansible.builtin.password', 'credentials/sonarr_api_key', length=32, chars=['ascii_letters', 'digits']) }}"
+    - name: seerr-api-key
+      data: "{{ lookup('ansible.builtin.password', 'credentials/seerr/seerr_api_key', length=64, chars=['ascii_letters', 'digits']) }}"
+    - name: seerr-jellyfin-api-key
+      data: "{{ lookup('ansible.builtin.password', 'credentials/jellyfin/jellyfin_api_key_for_seerr', length=32, chars=['ascii_letters', 'digits']) }}"
     - name: qbittorrent-api-key
-      path: qbittorrent/api_key
+      data: "qbt_{{ lookup('ansible.builtin.password', 'credentials/qbittorrent/api_key', length=32, chars=['ascii_letters', 'digits']) }}"
 
 - name: Copy Configarr service and timer
   ansible.builtin.copy:

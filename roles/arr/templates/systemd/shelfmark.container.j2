@@ -1,0 +1,51 @@
+[Container]
+Image=ghcr.io/calibrain/shelfmark-lite:latest
+AutoUpdate=registry
+PublishPort=127.0.0.1:8084:8084
+UserNS=keep-id:uid=1000,gid=1000
+Volume=/etc/shelfmark:/config
+Volume={{ hdd_data_dir }}/data:{{ hdd_data_dir }}/data
+Volume={{ hdd_data_dir }}/data/media/calibre:/calibre-library:ro
+ContainerName=shelfmark
+Environment=CALIBRE_WEB_URL=http://calibre.home.arpa
+Environment=LIBRARY_CHECK_CALIBRE_ENABLED=true
+Environment=USING_EXTERNAL_BYPASSER=true
+Environment=EXT_BYPASSER_URL=http://127.0.0.1:8191
+Environment=DISABLE_LOCAL_AUTH=true
+Environment=OIDC_AUTO_REDIRECT=true
+Environment=HARDLINK_TORRENTS=true
+Environment=HARDLINK_TORRENTS_AUDIOBOOK=true
+Environment=INGEST_DIR={{ hdd_data_dir }}/data/media/books
+Environment=DESTINATION_AUDIOBOOK={{ hdd_data_dir }}/data/media/audiobooks
+Environment=AUTH_METHOD=oidc
+Environment=OIDC_DISCOVERY_URL=http://auth.home.arpa/application/o/shelfmark/.well-known/openid-configuration
+Environment=OIDC_ADMIN_GROUP=Admins
+Environment=PROWLARR_ENABLED=true
+Environment=PROWLARR_URL=http://127.0.0.1:9696
+Environment=SLSKD_ENABLED=true
+Environment=SLSKD_URL=http://127.0.0.1:5030
+Environment=LIBGEN_SEARCH_ENABLED=true
+Environment=QBITTORRENT_URL=http://127.0.0.1:8881
+Environment=QBITTORRENT_CATEGORY_AUDIOBOOK=audiobook
+Environment=OPENLIBRARY_ENABLED=true
+Environment=IRC_SERVER=irc.irchighway.net
+Environment=IRC_PORT=6697
+Environment=IRC_USE_TLS=true
+Environment=IRC_CHANNEL=ebooks
+Environment=IRC_SEARCH_BOT=search
+Environment=IRC_NICK={{ lookup('ansible.builtin.password', 'credentials/irc/irchighway_ebooks_nickname', length=16,
+chars=['ascii_letters', 'digits']) }}
+Secret=shelfmark-oidc-client-id,type=env,target=OIDC_CLIENT_ID
+Secret=shelfmark-oidc-client-secret,type=env,target=OIDC_CLIENT_SECRET
+Secret=shelfmark-api-key,type=env,target=SHELFMARK_API_KEY
+Secret=prowlarr-api-key,type=env,target=PROWLARR_API_KEY
+Secret=slskd-api-key,type=env,target=SLSKD_API_KEY
+Secret=qbittorrent-api-key,type=env,target=QBITTORRENT_API_KEY
+Network=pasta:-T,8191:8191,-T,9696:9696,-T,8881:8881,-T,5030:5030,-T,80:80
+AddHost=auth.home.arpa:host-gateway
+
+[Service]
+SuccessExitStatus=0
+
+[Install]
+WantedBy=default.target

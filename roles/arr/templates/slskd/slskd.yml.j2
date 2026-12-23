@@ -1,0 +1,19 @@
+flags:
+  noVersionCheck: true
+directories:
+  incomplete: "{{ hdd_data_dir }}/data/slskd/incomplete"
+  downloads: "{{ hdd_data_dir }}/data/slskd/downloads"
+shares:
+  directories:
+    - {{ hdd_data_dir }}/data/media/books
+    - {{ hdd_data_dir }}/data/media/music
+  filters:
+    - \.ini$
+    - Thumbs.db$
+    - \.DS_Store$
+  cache:
+    storage_mode: memory
+    workers: 2
+    retention: 10080
+feature:
+  openapi: false

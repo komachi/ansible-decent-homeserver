@@ -1,0 +1,57 @@
+- name: Create Podman user for decluttarr
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: decluttarr
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: "/etc/decluttarr"
+    state: directory
+    owner: decluttarr
+    group: decluttarr
+    mode: "0500"
+
+- name: Copy decluttarr config
+  ansible.builtin.copy:
+    src: "decluttarr/config.yml"
+    dest: "/etc/decluttarr/config.yaml"
+    mode: "0400"
+    owner: decluttarr
+  register: decluttarr_config
+
+- name: Create podman secrets for decluttarr
+  become: true
+  become_user: decluttarr
+  containers.podman.podman_secret:
+    state: present
+    name: "{{ item.name }}"
+    data: "{{ item.data }}"
+  loop:
+    - name: lidarr-api-key
+      data: "{{ lookup('ansible.builtin.password', 'credentials/lidarr_api_key', length=32, chars=['ascii_letters', 'digits']) }}"
+    - name: radarr-api-key
+      data: "{{ lookup('ansible.builtin.password', 'credentials/radarr_api_key', length=32, chars=['ascii_letters', 'digits']) }}"
+    - name: sonarr-api-key
+      data: "{{ lookup('ansible.builtin.password', 'credentials/sonarr_api_key', length=32, chars=['ascii_letters', 'digits']) }}"
+    - name: qbittorrent-api-key
+      data: "qbt_{{ lookup('ansible.builtin.password', 'credentials/qbittorrent/api_key', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Copy decluttarr container
+  ansible.builtin.copy:
+    src: "systemd/decluttarr.container"
+    dest: "/var/lib/decluttarr/.config/containers/systemd/decluttarr.container"
+    mode: "0600"
+    owner: decluttarr
+    group: decluttarr
+  register: decluttarr_container
+
+- name: Enable decluttarr container
+  become: true
+  become_user: decluttarr
+  ansible.builtin.systemd:
+    scope: user
+    name: "decluttarr"
+    enabled: true
+    state: "{{ 'restarted' if decluttarr_config.changed decluttarr_container.changed else 'started' }}"
+    daemon_reload: "{{ decluttarr_container.changed }}"

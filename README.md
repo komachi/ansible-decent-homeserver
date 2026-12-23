@@ -23,32 +23,37 @@ poetry run ansible-playbook  -i hosts --ask-become-pass main.yml
 
 ## Hosts
 
-| Host                     |   Local port | Service                                          |
-|--------------------------|--------------|--------------------------------------------------|
-| jellyfin.home.arpa       |         8096 | [Jellyfin](https://jellyfin.org)                 |
-| qbittorrent.home.arpa    |         8881 | [qBittorrent](https://qbittorrent.org)           |
-| ipfs-dashboard.home.arpa |         5002 | [IPFS Dashboard](https://ipfs.tech)              |
-| omniroute.home.arpa      |        20128 | [OmniRoute](https://omniroute.online)            |
-| qdrant.home.arpa         |         6333 | [Qdrant](https://qdrant.tech)                    |
-| i2pd.home.arpa           |         7070 | [i2pd](https://i2pd.website)                     |
-| rss-bridge.home.arpa     |           80 | [RSS-Bridge](https://rss-bridge.org)             |
-| cook.home.arpa           |         9080 | [CookCLI](https://cooklang.org)                  |
-| homebox.home.arpa        |         7745 | [HomeBox](https://homebox.software)              |
-| dvinyl.home.arpa         |         3099 | [DVinyl](https://kyonew.me/dvinyl)               |
-| syncthing.home.arpa      |         8384 | [Syncthing](https://syncthing.net)               |
-| bazarr.home.arpa         |         6767 | [Bazarr](https://bazarr.media)                   |
-| prowlarr.home.arpa       |         9696 | [Prowlarr](https://prowlarr.com)                 |
-| radarr.home.arpa         |         7878 | [Radarr](https://radarr.video)                   |
-| sonarr.home.arpa         |         8989 | [Sonarr](https://sonarr.tv)                      |
-| lidarr.home.arpa         |         8686 | [Lidarr](https://lidarr.audio)                   |
-| lazylibrarian.home.arpa  |         5299 | [LazyLibrarian](https://lazylibrarian.gitlab.io) |
-| seerr.home.arpa          |         5055 | [Seerr](https://seerr.dev)                       |
-| slskd.home.arpa          |         5030 | [slskd](https://github.com/slskd/slskd)          |
-| auth.home.arpa           |         9000 | [Authentik](https://goauthentik.io)              |
-| llamacpp.home.arpa       |         8091 | [llamacpp](https://llama.app)                    |
-| home.arpa                |         8080 | [Glance](https://github.com/glanceapp/glance)    |
-| monero.home.arpa         |        18082 | [Monero](https://getmonero.org)                  |
-| miniflux.home.arpa       |         8081 | [Miniflux](https://miniflux.app)                 |
+| Host                     |   Local port | Service                                                                   |
+|--------------------------|--------------|---------------------------------------------------------------------------|
+| jellyfin.home.arpa       |         8096 | [Jellyfin](https://jellyfin.org)                                          |
+| qbittorrent.home.arpa    |         8881 | [qBittorrent](https://qbittorrent.org)                                    |
+| ipfs-dashboard.home.arpa |         5002 | [IPFS Dashboard](https://ipfs.tech)                                       |
+| litellm.home.arpa        |         4000 | [LiteLLM](https://litellm.ai)                                             |
+| qdrant.home.arpa         |         6333 | [Qdrant](https://qdrant.tech)                                             |
+| i2pd.home.arpa           |         7070 | [i2pd](https://i2pd.website)                                              |
+| rss-bridge.home.arpa     |           80 | [RSS-Bridge](https://rss-bridge.org)                                      |
+| cook.home.arpa           |         9080 | [CookCLI](https://cooklang.org)                                           |
+| homebox.home.arpa        |         7745 | [HomeBox](https://homebox.software)                                       |
+| dvinyl.home.arpa         |         3099 | [DVinyl](https://kyonew.me/dvinyl)                                        |
+| syncthing.home.arpa      |         8384 | [Syncthing](https://syncthing.net)                                        |
+| bazarr.home.arpa         |         6767 | [Bazarr](https://bazarr.media)                                            |
+| prowlarr.home.arpa       |         9696 | [Prowlarr](https://prowlarr.com)                                          |
+| radarr.home.arpa         |         7878 | [Radarr](https://radarr.video)                                            |
+| sonarr.home.arpa         |         8989 | [Sonarr](https://sonarr.tv)                                               |
+| lidarr.home.arpa         |         8686 | [Lidarr](https://lidarr.audio)                                            |
+| maintainerr.home.arpa    |         6246 | [Maintainerr](https://maintainerr.info)                                   |
+| shelfmark.home.arpa      |         8084 | [Shelfmark](https://github.com/calibrain/shelfmark)                       |
+| seerr.home.arpa          |         5055 | [Seerr](https://seerr.dev)                                                |
+| slskd.home.arpa          |         5030 | [slskd](https://github.com/slskd/slskd)                                   |
+| auth.home.arpa           |         9000 | [Authentik](https://goauthentik.io)                                       |
+| llamacpp.home.arpa       |         8091 | [llamacpp](https://llama.app)                                             |
+| home.arpa                |         8080 | [Glance](https://github.com/glanceapp/glance)                             |
+| monero.home.arpa         |        18082 | [Monero](https://getmonero.org)                                           |
+| miniflux.home.arpa       |         8081 | [Miniflux](https://miniflux.app)                                          |
+| openwebui.home.arpa      |         5000 | [Open WebUI](https://openwebui.com)                                       |
+| calibre.home.arpa        |         8083 | [Calibre-Web NextGen](https://github.com/new-usemame/Calibre-Web-NextGen) |
+| romm.home.arpa           |         8089 | [RomM](https://romm.app)                                                  |
+| romarr.home.arpa         |         6868 | [ROMArr](https://romarr.app)                                              |
 
 ## Firewall rules
 

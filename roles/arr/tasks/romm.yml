@@ -1,0 +1,111 @@
+---
+- name: Create Podman user for romm
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: romm
+
+- name: Create PostgreSQL user for RomM
+  ansible.builtin.include_role:
+    name: create_postgres_user
+  vars:
+    user: romm
+    password: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/romm', length=32, chars=['ascii_letters', 'digits']) }}"
+    databases:
+      - romm
+
+- name: Create podman secret for PostgreSQL RomM password
+  become: true
+  become_user: romm
+  containers.podman.podman_secret:
+    state: present
+    name: "romm-postgresql-password"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/romm', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Create romm-auth-secret-key
+  become: true
+  become_user: romm
+  containers.podman.podman_secret:
+    state: present
+    name: romm-auth-secret-key
+    data: "{{ lookup('password', '/dev/null', length=32, chars=['ascii_letters', 'digits']) }}"
+    skip_existing: true
+
+- name: Create ACL rules
+  ansible.builtin.include_role:
+    name: create_acl
+  vars:
+    user: romm
+    traverse_stop_at: "{{ hdd_data_dir }}"
+    dirs:
+      - "{{ hdd_data_dir }}/data/media/games"
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: romm
+    group: romm
+    mode: "0770"
+  loop:
+    - /etc/romm
+    - "{{ hdd_data_dir }}/romm/resources"
+    - "{{ hdd_data_dir }}/romm/assets"
+
+- name: Create podman secrets for OIDC
+  become: true
+  become_user: romm
+  containers.podman.podman_secret:
+    state: present
+    name: "romm-oidc-{{ item }}"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/oidc/romm-' + item, length=32, chars=['ascii_letters', 'digits']) }}"
+  loop:
+    - client-id
+    - client-secret
+
+- name: Copy romm container config
+  ansible.builtin.template:
+    src: systemd/romm.container.j2
+    dest: /var/lib/romm/.config/containers/systemd/romm.container
+    mode: "0600"
+    owner: romm
+    group: romm
+  register: romm_container
+
+- name: Enable romm
+  become: true
+  become_user: romm
+  ansible.builtin.systemd:
+    scope: user
+    name: romm
+    enabled: true
+    state: "{{ 'restarted' if romm_container.changed else 'started' }}"
+    daemon_reload: "{{ romm_container.changed }}"
+
+- name: Create client token for romarr
+  community.postgresql.postgresql_query:
+    login_db: romm
+    login_user: romm
+    login_password: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/romm', length=32, chars=['ascii_letters', 'digits']) }}"
+    login_host: 127.0.0.1
+    query: |
+      INSERT INTO client_tokens (id, user_id, name, hashed_token, scopes)
+      VALUES (%s, %s, %s, %s, %s)
+      ON CONFLICT (id) DO UPDATE SET
+        user_id = EXCLUDED.user_id,
+        name = EXCLUDED.name,
+        hashed_token = EXCLUDED.hashed_token,
+        scopes = EXCLUDED.scopes,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE (client_tokens.user_id, client_tokens.name, client_tokens.hashed_token, client_tokens.scopes)
+        IS DISTINCT FROM
+            (EXCLUDED.user_id, EXCLUDED.name, EXCLUDED.hashed_token, EXCLUDED.scopes)
+      RETURNING id;
+    positional_args:
+      - 1
+      - 1
+      - romarr
+      - "{{ ('rmm_' + lookup('ansible.builtin.password', 'credentials/romm/romarr_client_token', length=68, chars=['ascii_letters', 'digits'])) | hash('sha256') }}"
+      - "roms.read roms.write platforms.read platforms.write firmware.read firmware.write collections.read collections.write assets.read assets.write tasks.run"
+  register: token_upsert
+  changed_when: token_upsert.query_result | length > 0

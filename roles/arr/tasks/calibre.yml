@@ -1,0 +1,57 @@
+---
+- name: Create Podman user for calibre
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: calibre
+
+- name: Create ACL rules
+  ansible.builtin.include_role:
+    name: create_acl
+  vars:
+    user: calibre
+    traverse_stop_at: "{{ hdd_data_dir }}"
+    dirs:
+      - "{{ hdd_data_dir }}/data/media/books"
+
+- name: Ensures volume dirs exists
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: calibre
+    group: calibre
+    mode: "0770"
+  loop:
+    - /etc/calibre
+    - /etc/calibre/.config/calibre/plugins
+    - "{{ hdd_data_dir }}/data/media/calibre"
+
+- name: Create podman secrets for OIDC
+  become: true
+  become_user: calibre
+  containers.podman.podman_secret:
+    state: present
+    name: "calibre-oidc-{{ item }}"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/oidc/calibre-' + item, length=32, chars=['ascii_letters', 'digits']) }}"
+  loop:
+    - client-id
+    - client-secret
+
+- name: Copy calibre container config
+  ansible.builtin.template:
+    src: systemd/calibre.container.j2
+    dest: /var/lib/calibre/.config/containers/systemd/calibre.container
+    mode: "0600"
+    owner: calibre
+    group: calibre
+  register: calibre_container
+
+- name: Enable calibre
+  become: true
+  become_user: calibre
+  ansible.builtin.systemd:
+    scope: user
+    name: calibre
+    enabled: true
+    state: "{{ 'restarted' if calibre_container.changed else 'started' }}"
+    daemon_reload: "{{ calibre_container.changed }}"

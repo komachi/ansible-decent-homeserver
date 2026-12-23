@@ -2,12 +2,19 @@
 Image=docker.io/slskd/slskd:latest
 AutoUpdate=registry
 PublishPort=127.0.0.1:5030:5030
-PublishPort=0.0.0.0:50300:50300
-UserNS=keep-id
-GroupAdd=keep-groups
-Environment=SLSKD_REMOTE_CONFIGURATION=true
-Volume=/var/lib/slskd:/app:rw
-Volume={{ hdd_data_dir }}/data:{{ hdd_data_dir }}/data
+PublishPort=50300:50300
+UserNS=keep-id:uid=1000,gid=1000
+Environment=SLSKD_REMOTE_CONFIGURATION=false
+Environment=SLSKD_CONFIG=/etc/slskd/slskd.yml
+Environment=SLSKD_NO_AUTH=true
+Volume=/var/lib/slskd/data:/app
+Volume=/etc/slskd/slskd.yml:/etc/slskd/slskd.yml
+Volume={{ hdd_data_dir }}/data/slskd:{{ hdd_data_dir }}/data/slskd
+Secret=slskd-api-key,type=env,target=SLSKD_API_KEY
+{% if soulseek is defined %}
+Secret=slskd-username,type=env,target=SLSKD_SLSK_USERNAME
+Secret=slskd-password,type=env,target=SLSKD_SLSK_PASSWORD
+{% endif %}
 ContainerName=slskd
 
 [Service]

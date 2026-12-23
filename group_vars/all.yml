@@ -171,15 +171,16 @@ homeserver_services:
       type: proxy
       group: Admins
     homepage: https://maintainerr.info
-  - name: LazyLibrarian
-    host: lazylibrarian.home.arpa
-    icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/lazylibrarian.png
+  - name: Shelfmark
+    host: shelfmark.home.arpa
+    icon: https://cdn.jsdelivr.net/gh/selfhst/icons/svg/shelfmark.svg
     auth:
-      type: proxy
-      group: Admins
-    slug: lazylibrarian
-    port: 5299
-    homepage: https://lazylibrarian.gitlab.io
+      type: oidc
+      group: Users
+      redirect_uri: http://shelfmark.home.arpa/api/auth/oidc/callback
+    slug: shelfmark
+    port: 8084
+    homepage: https://github.com/calibrain/shelfmark
   - name: Seerr
     host: seerr.home.arpa
     icon: https://cdn.jsdelivr.net/gh/selfhst/icons/svg/seerr.svg
@@ -247,3 +248,34 @@ homeserver_services:
       type: oidc
       group: Users
       redirect_uri: http://openwebui.home.arpa/oauth/oidc/callback
+    homepage: https://openwebui.com
+  - name: Calibre-Web NextGen
+    host: calibre.home.arpa
+    icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/calibre-web-nextgen.svg
+    slug: calibre
+    port: 8083
+    auth:
+      type: oidc
+      group: Users
+      redirect_uri: http://calibre.home.arpa/login/generic/authorized
+    homepage: https://github.com/new-usemame/Calibre-Web-NextGen
+  - name: RomM
+    host: romm.home.arpa
+    icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/romm.svg
+    slug: romm
+    port: 8089
+    auth:
+      type: oidc
+      group: Users
+      redirect_uri: http://romm.home.arpa/api/oauth/openid
+    homepage: https://romm.app
+  - name: ROMArr
+    host: romarr.home.arpa
+    icon: https://cdn.jsdelivr.net/gh/selfhst/icons/svg/romarr.svg
+    slug: romarr
+    port: 6868
+    auth:
+      type: oidc
+      group: Admins
+      redirect_uri: http://romarr.home.arpa/oidc/callback
+    homepage: https://romarr.app

@@ -32,6 +32,14 @@
     name: "bazarr-postgresql-password"
     data: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/bazarr', length=32, chars=['ascii_letters', 'digits']) }}"
 
+- name: Create podman secret for OIDC
+  become: true
+  become_user: bazarr
+  containers.podman.podman_secret:
+    state: present
+    name: "bazarr-oidc-client-secret"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/oidc/bazarr-client-secret', length=32, chars=['ascii_letters', 'digits']) }}"
+
 - name: Ensures volume dirs exists
   ansible.builtin.file:
     path: "{{ item }}"
@@ -41,6 +49,25 @@
     mode: "0770"
   loop:
     - /etc/bazarr/config
+
+- name: Create Jellyfin API key for Bazarr
+  ansible.builtin.include_role:
+    name: create_jellyfin_api_key
+  vars:
+    api_key_name: bazarr
+
+- name: Fetch Admins from Authentik
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9000/api/v3/core/users/?groups_by_name=Admins&page_size=100
+    method: GET
+    headers:
+      Authorization: "Bearer {{ lookup('password', 'credentials/authentik/boostrap_token length=30') | b64encode }}"
+      Accept: "application/json"
+    return_content: true
+    status_code: 200
+  register: authentik_admins
+  no_log: true
+  changed_when: false
 
 - name: Copy bazarr config
   ansible.builtin.template:

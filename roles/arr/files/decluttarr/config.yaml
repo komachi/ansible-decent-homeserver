@@ -1,0 +1,39 @@
+general:
+  log_level: INFO
+  test_run: true
+  timer: 15
+  ssl_verification: false
+
+job_defaults:
+  max_strikes: 3
+  min_days_between_searches: 7
+  max_concurrent_searches: 3
+
+jobs:
+  remove_bad_files: true
+  remove_metadata_missing:
+    max_strikes: 3
+  remove_missing_files: true
+  remove_orphans: true
+  remove_slow:
+    min_speed: 10
+    max_strikes: 3
+  remove_stalled:
+    max_strikes: 3
+    min_days_stalled: 1
+
+instances:
+  sonarr:
+    - base_url: "http://127.0.0.1:8989"
+      api_key: !ENV SONARR_API_KEY
+  radarr:
+    - base_url: "http://127.0.0.1:7878"
+      api_key: !ENV RADARR_API_KEY
+  lidarr:
+    - base_url: "http://127.0.0.1:8686"
+      api_key: !ENV LIDARR_API_KEY
+
+download_clients:
+  qbittorrent:
+    - base_url: "http://127.0.0.1:8881"
+      api_key: !ENV QBITTORRENT_API_KEY

@@ -28,3 +28,5 @@
     - "{{ hdd_data_dir }}/data/media/music"
     - "{{ hdd_data_dir }}/data/media/podcasts"
     - "{{ hdd_data_dir }}/data/media/books"
+    - "{{ hdd_data_dir }}/data/media/audiobooks"
+    - "{{ hdd_data_dir }}/data/media/games"

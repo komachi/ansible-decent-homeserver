@@ -43,6 +43,23 @@
     group: "{{ user }}"
     mode: "0755"
 
+- name: "Ensures /var/lib/{{ user }}/.config/systemd/user/podman-auto-update.service.d exists"
+  ansible.builtin.file:
+    path: "/var/lib/{{ user }}/.config/systemd/user/podman-auto-update.service.d"
+    state: directory
+    owner: "{{ user }}"
+    group: "{{ user }}"
+    mode: "0755"
+
+- name: Copy automatic prune config
+  ansible.builtin.copy:
+    src: systemd/prune.conf
+    dest: "/var/lib/{{ user }}/.config/systemd/user/podman-auto-update.service.d/prune.conf"
+    mode: "0600"
+    owner: "{{ user }}"
+    group: "{{ user }}"
+  register: podman_prune
+
 - name: "Enable linger for {{ user }} user"
   ansible.builtin.command:
     cmd: "loginctl enable-linger {{ user }}"
@@ -62,3 +79,4 @@
     scope: user
     name: podman-auto-update.timer
     enabled: true
+    daemon_reload: "{{ podman_prune.changed }}"

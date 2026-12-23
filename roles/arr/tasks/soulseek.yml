@@ -4,8 +4,16 @@
     name: create_podman_user
   vars:
     user: slskd
-    user_groups:
-      - arr
+
+- name: Create ACL rules
+  ansible.builtin.include_role:
+    name: create_acl
+  vars:
+    user: slskd
+    traverse_stop_at: "{{ hdd_data_dir }}"
+    dirs:
+      - "{{ hdd_data_dir }}/data/media/books"
+      - "{{ hdd_data_dir }}/data/media/music"
 
 - name: Copy slskd container config
   ansible.builtin.template:
@@ -16,6 +24,55 @@
     group: slskd
   register: slskd_container
 
+- name: Ensures volume dir exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: slskd
+    group: slskd
+    mode: "0770"
+  loop:
+    - /var/lib/slskd/data
+    - "{{ hdd_data_dir }}/data/slskd/incomplete"
+    - "{{ hdd_data_dir }}/data/slskd/downloads"
+
+- name: Ensures config dir exists
+  ansible.builtin.file:
+    path: "/etc/slskd"
+    state: directory
+    owner: slskd
+    group: slskd
+    mode: "0500"
+
+- name: Copy slskd config
+  ansible.builtin.template:
+    src: slskd/slskd.yml.j2
+    dest: /etc/slskd/slskd.yml
+    mode: "0400"
+    owner: slskd
+    group: slskd
+  register: slskd_config
+
+- name: Create podman for Soulseek username/pass
+  become: true
+  become_user: slskd
+  containers.podman.podman_secret:
+    state: present
+    name: "slskd-{{ item }}"
+    data: "{{ soulseek[item] }}"
+  when: soulseek is defined
+  loop:
+    - username
+    - password
+
+- name: Create podman secret for slskd api key
+  become: true
+  become_user: slskd
+  containers.podman.podman_secret:
+    state: present
+    name: "slskd-api-key"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/slskd/slskd_api_key', length=32, chars=['ascii_letters', 'digits']) }}"
+
 - name: Enable slskd
   become: true
   become_user: slskd
@@ -23,5 +80,5 @@
     scope: user
     name: slskd
     enabled: true
-    state: "{{ 'restarted' if slskd_container.changed else 'started' }}"
+    state: "{{ 'restarted' if slskd_config.changed or slskd_container.changed else 'started' }}"
     daemon_reload: "{{ slskd_container.changed }}"

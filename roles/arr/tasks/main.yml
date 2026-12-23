@@ -65,10 +65,18 @@
     - always
 
 - ansible.builtin.include_tasks:
-    file: lazylibrarian.yml
+    file: calibre.yml
     apply:
       tags:
-        - lazylibrarian
+        - calibre
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: shelfmark.yml
+    apply:
+      tags:
+        - shelfmark
   tags:
     - always
 
@@ -105,9 +113,33 @@
     - always
 
 - ansible.builtin.include_tasks:
+    file: decluttarr.yml
+    apply:
+      tags:
+        - decluttarr
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
     file: maintainerr.yml
     apply:
       tags:
         - maintainerr
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: romm.yml
+    apply:
+      tags:
+        - romm
+  tags:
+    - always
+
+- ansible.builtin.include_tasks:
+    file: romarr.yml
+    apply:
+      tags:
+        - romarr
   tags:
     - always

@@ -1,0 +1,35 @@
+---
+- name: Create Jellyfin API key for {{ api_key_name }}
+  become: true
+  become_user: "jellyfin"
+  ansible.builtin.command:
+    argv:
+      - sqlite3
+      - /etc/jellyfin/data/jellyfin.db
+    stdin: |
+      .bail on
+      .parameter init
+      .parameter set :Name '{{ api_key_name }}'
+      .parameter set :AccessToken '{{ lookup('ansible.builtin.password', 'credentials/jellyfin/jellyfin_api_key_for_' + api_key_name, length=32, chars=['ascii_lowercase', 'digits']) }}'
+      CREATE TABLE IF NOT EXISTS "ApiKeys" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_ApiKeys" PRIMARY KEY AUTOINCREMENT,
+          "DateCreated" TEXT NOT NULL,
+          "DateLastActivity" TEXT NOT NULL,
+          "Name" TEXT NOT NULL,
+          "AccessToken" TEXT NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS "IX_ApiKeys_AccessToken" ON "ApiKeys" ("AccessToken");
+      BEGIN TRANSACTION;
+      UPDATE "ApiKeys"
+      SET "Name" = :Name,
+          "AccessToken" = :AccessToken
+      WHERE "Name" = :Name;
+      INSERT INTO "ApiKeys" ("DateCreated", "DateLastActivity", "Name", "AccessToken")
+      SELECT '0001-01-01 00:00:00', '0001-01-01 00:00:00', :Name, :AccessToken
+      WHERE NOT EXISTS (
+        SELECT 1 FROM "ApiKeys" WHERE "Name" = :Name
+      );
+      SELECT total_changes() > 0;
+      COMMIT;
+  register: sqlite_result
+  changed_when: sqlite_result.stdout | trim == "1"

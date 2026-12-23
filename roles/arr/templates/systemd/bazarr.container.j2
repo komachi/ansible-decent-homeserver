@@ -7,8 +7,11 @@ Volume={{ hdd_data_dir }}/data/media:{{ hdd_data_dir }}/data/media
 ContainerName=bazarr
 UserNS=keep-id
 Environment=PGSSLCERT=/tmp/postgresql.crt
+Environment=OAUTHLIB_INSECURE_TRANSPORT=1
 Secret=bazarr-postgresql-password,type=env,target=POSTGRES_PASSWORD
-Network=pasta:-T,5432:5432,-T,8989:8989,-T,7878:7878,-T,8096:8096
+Secret=bazarr-oidc-client-secret
+Network=pasta:-T,5432:5432,-T,8989:8989,-T,7878:7878,-T,8096:8096,-T,80:80
+AddHost=auth.home.arpa:127.0.0.1
 
 [Service]
 SuccessExitStatus=0

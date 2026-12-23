@@ -1,0 +1,34 @@
+[Container]
+Image=ghcr.io/blizzhacker/romarr:latest
+AutoUpdate=registry
+PublishPort=127.0.0.1:6868:6868
+User=0:0
+UserNS=keep-id:uid=1000,gid=1000
+Volume=/etc/romarr:/config
+Volume={{ hdd_data_dir }}/data:{{ hdd_data_dir }}/data
+ContainerName=romarr
+Environment=ROMARR_ROMS={{ hdd_data_dir }}/data/media/games
+Environment=ROMARR_DOWNLOADS={{ hdd_data_dir }}/data/downloads
+Environment=ROMARR_OIDC_ENABLED=true
+Environment=ROMARR_OIDC_ISSUER=http://auth.home.arpa/application/o/romarr/
+Environment=ROMARR_OIDC_GROUP=Admins
+Environment=ROMARR_PUBLIC_URL=http://romarr.home.arpa
+Environment=LIBRARY_KIND=romm
+Environment=LIBRARY_URL=http://127.0.0.1:8089
+Environment=QBITTORRENT_URL=http://127.0.0.1:8881
+Environment=PROWLARR_URL=http://127.0.0.1:9696
+Secret=romarr-database-url,type=env,target=ROMARR_DATABASE_URL
+Secret=romarr-oidc-client-id,type=env,target=ROMARR_OIDC_CLIENT_ID
+Secret=romarr-oidc-client-secret,type=env,target=ROMARR_OIDC_CLIENT_SECRET
+Secret=romarr-api-key,type=env,target=ROMARR_API_KEY
+Secret=romm-api-key,type=env,target=LIBRARY_API_KEY
+Secret=qbittorrent-api-key,type=env,target=QBITTORRENT_API_KEY
+Secret=prowlarr-api-key,type=env,target=PROWLARR_API_KEY
+AddHost=auth.home.arpa:host-gateway
+Network=pasta:-T,80:80,-T,8089:8089,-T,5432:5432,-T,8881:8881,-T,9696:9696
+
+[Service]
+SuccessExitStatus=0
+
+[Install]
+WantedBy=default.target

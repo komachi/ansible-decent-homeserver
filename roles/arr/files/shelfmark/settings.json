@@ -1,0 +1,34 @@
+{
+  "SEARCH_PAGE_TITLE": "Shelfmark",
+  "LIBRARY_CHECK_CALIBRE_ENABLED": true,
+  "CALIBRE_LIBRARY_DB_PATH": "/calibre-library/metadata.db",
+  "LIBRARY_CHECK_AUDIOBOOKSHELF_ENABLED": false,
+  "SUPPORTED_FORMATS": [
+    "epub",
+    "mobi",
+    "azw3",
+    "fb2",
+    "djvu",
+    "cbz",
+    "cbr"
+  ],
+  "SUPPORTED_AUDIOBOOK_FORMATS": [
+    "m4b",
+    "mp3",
+    "m4a",
+    "mp4",
+    "flac",
+    "ogg",
+    "wma",
+    "aac",
+    "wav",
+    "opus",
+    "zip",
+    "rar"
+  ],
+  "SEARCH_MODE": "universal",
+  "METADATA_PROVIDER": "openlibrary",
+  "DEFAULT_RELEASE_SOURCE": "direct_download",
+  "DEFAULT_RELEASE_SOURCE_AUDIOBOOK": "prowlarr",
+  "onboarding_complete": true
+}

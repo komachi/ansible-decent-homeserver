@@ -14,7 +14,7 @@ entries:
       expression: |
         return {
             "email": ak_obj_attr(request.user, "email", f"{request.user.username}@home.arpa"),
-            "email_verified": False,
+            "email_verified": True,
         }
 
   - model: authentik_providers_oauth2.scopemapping

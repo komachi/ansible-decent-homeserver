@@ -6,8 +6,6 @@
     create_home: true
     home: "/var/lib/qbittorrent"
     system: true
-    groups:
-      - arr
     append: yes
 
 - name: Install qbittorrent-nox

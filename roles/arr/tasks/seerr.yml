@@ -32,6 +32,14 @@
     name: "seerr-postgresql-password"
     data: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/seerr', length=32, chars=['ascii_letters', 'digits']) }}"
 
+- name: Create podman secret for Seerr API key
+  become: true
+  become_user: seerr
+  containers.podman.podman_secret:
+    state: present
+    name: "seerr-api-key"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/seerr/seerr_api_key', length=64, chars=['ascii_letters', 'digits']) }}"
+
 - name: Copy seerr container config
   ansible.builtin.copy:
     src: systemd/seerr.container
