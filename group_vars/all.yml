@@ -279,3 +279,13 @@ homeserver_services:
       group: Admins
       redirect_uri: http://romarr.home.arpa/oidc/callback
     homepage: https://romarr.app
+  - name: Quotarr
+    host: quotarr.home.arpa
+    slug: quotarr
+    port: 8882
+    icon: https://github.com/komachi/quotarr/raw/refs/heads/master/src/web/public/quotarr.svg
+    auth:
+      type: oidc
+      group: Users
+      redirect_uri: http://quotarr.home.arpa/api/auth/oidc/callback
+    homepage: https://github.com/komachi/quotarr

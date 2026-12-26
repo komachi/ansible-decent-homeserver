@@ -54,6 +54,7 @@ poetry run ansible-playbook  -i hosts --ask-become-pass main.yml
 | calibre.home.arpa        |         8083 | [Calibre-Web NextGen](https://github.com/new-usemame/Calibre-Web-NextGen) |
 | romm.home.arpa           |         8089 | [RomM](https://romm.app)                                                  |
 | romarr.home.arpa         |         6868 | [ROMArr](https://romarr.app)                                              |
+| quotarr.home.arpa        |         8882 | [Quotarr](https://nesterov.cc/quotarr)                                    |
 
 ## Firewall rules
 

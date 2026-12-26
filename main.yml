@@ -53,6 +53,10 @@
       tags:
         - llm-chat
         - openwebui
+    - role: llm-quota
+      tags:
+        - llm-quota
+        - quotarr
     - role: arr
       tags:
         - arr

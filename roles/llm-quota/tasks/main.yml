@@ -1,0 +1,65 @@
+---
+- name: Create Podman user for Quotarr
+  ansible.builtin.include_role:
+    name: create_podman_user
+  vars:
+    user: quotarr
+
+- name: Create PostgreSQL user for quotarr
+  ansible.builtin.include_role:
+    name: create_postgres_user
+  vars:
+    user: quotarr
+    password: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/quotarr', length=32, chars=['ascii_letters', 'digits']) }}"
+    databases:
+      - quotarr
+
+- name: Create podman secret for PostgreSQL quotarr password
+  become: true
+  become_user: quotarr
+  containers.podman.podman_secret:
+    state: present
+    name: "quotarr-postgresql-password"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/postgresql/quotarr', length=32, chars=['ascii_letters', 'digits']) }}"
+
+- name: Create podman secrets for OIDC
+  become: true
+  become_user: quotarr
+  containers.podman.podman_secret:
+    state: present
+    name: "quotarr-oidc-{{ item }}"
+    data: "{{ lookup('ansible.builtin.password', 'credentials/oidc/quotarr-' + item, length=32, chars=['ascii_letters', 'digits']) }}"
+  loop:
+    - client-id
+    - client-secret
+
+- name: Create secrets for quotarr
+  become: true
+  become_user: quotarr
+  containers.podman.podman_secret:
+    state: present
+    name: "{{ item }}"
+    data: "{{ lookup('password', '/dev/null', length=32, chars=['ascii_letters', 'digits']) }}"
+    skip_existing: true
+  loop:
+    - quotarr-session-key
+    - quotarr-encryption-key
+
+- name: Copy quotarr container config
+  ansible.builtin.copy:
+    src: "systemd/quotarr.container"
+    dest: "/var/lib/quotarr/.config/containers/systemd/quotarr.container"
+    mode: "0600"
+    owner: quotarr
+    group: quotarr
+  register: quotarr_container
+
+- name: Enable quotarr container
+  become: true
+  become_user: quotarr
+  ansible.builtin.systemd:
+    scope: user
+    name: "quotarr"
+    enabled: true
+    state: "{{ 'restarted' if quotarr_container.changed else 'started' }}"
+    daemon_reload: "{{ quotarr_container.changed }}"
